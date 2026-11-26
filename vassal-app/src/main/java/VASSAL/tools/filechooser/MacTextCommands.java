@@ -18,10 +18,15 @@
 package VASSAL.tools.filechooser;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Array;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,10 +49,13 @@ import org.slf4j.LoggerFactory;
  * no Edit items are offered, and the keys beep as before.</p>
  *
  * <p>The Objective-C runtime is called through {@code objc_msgSend}, with a
- * downcall handle for each argument shape used. The command itself is
- * delivered with {@code performSelectorOnMainThread:withObject:waitUntilDone:},
- * since AppKit objects must be used on the main thread and Swing actions
- * run on the event dispatch thread.</p>
+ * downcall handle for each argument shape used. AppKit objects must be used
+ * on the main thread, but Swing runs on the event dispatch thread, so every
+ * use of AppKit here is handed to the main thread with
+ * {@code dispatch_async_f} on the main dispatch queue, through an upcall
+ * stub. It is asynchronous so that the event dispatch thread never waits
+ * on the main thread, which may itself be waiting on the event dispatch
+ * thread.</p>
  */
 final class MacTextCommands {
   private static final Logger logger =
@@ -55,11 +63,13 @@ final class MacTextCommands {
 
   private static final String FFM = "java.lang.foreign."; //NON-NLS
   private static final String LIBOBJC = "/usr/lib/libobjc.A.dylib"; //NON-NLS
+  private static final String LIBSYSTEM = "/usr/lib/libSystem.B.dylib"; //NON-NLS
 
   private static MacTextCommands instance;
   private static boolean tried;
 
   private final Object arena;
+  private final java.lang.reflect.Method ofConfined;
   private final java.lang.reflect.Method allocateFrom;
   private final java.lang.reflect.Method address;
   private final Object nullPtr;
@@ -68,13 +78,21 @@ final class MacTextCommands {
   private final MethodHandle registerSel; // SEL sel_registerName(const char *)
   private final MethodHandle sendPtr;     // id f(id, SEL)
   private final MethodHandle sendBool;    // BOOL f(id, SEL, id)
-  private final MethodHandle sendPerform; // void f(id, SEL, SEL, id, BOOL)
   private final MethodHandle sendPtrArg;  // id f(id, SEL, id)
   private final MethodHandle sendVoidArg; // void f(id, SEL, id)
   private final MethodHandle sendLong;    // NSInteger f(id, SEL)
   private final MethodHandle sendAtIndex; // id f(id, SEL, NSInteger)
+  private final MethodHandle dispatchAsync; // void dispatch_async_f(queue, void *, fn)
 
-  private final Map<String, Object> selectors = new HashMap<>();
+  private final Object mainQueue;     // dispatch_get_main_queue()
+  private final Object mainThreadFn;  // upcall stub for runOnMainThread
+
+  // Work for the main thread, one entry for each dispatch_async_f
+  private static final Queue<Runnable> pending = new ConcurrentLinkedQueue<>();
+
+  // Used from both the event dispatch thread and the main thread
+  private final Map<String, Object> selectors = new ConcurrentHashMap<>();
+  private final Map<String, Object> classes = new ConcurrentHashMap<>();
 
   private MacTextCommands() throws ReflectiveOperationException {
     final Class<?> linkerC = Class.forName(FFM + "Linker");
@@ -92,6 +110,7 @@ final class MacTextCommands {
 
     final Object linker = linkerC.getMethod("nativeLinker").invoke(null); //NON-NLS
     arena = arenaC.getMethod("global").invoke(null); //NON-NLS
+    ofConfined = arenaC.getMethod("ofConfined"); //NON-NLS
     allocateFrom = allocatorC.getMethod("allocateFrom", String.class); //NON-NLS
     address = segmentC.getMethod("address"); //NON-NLS
     nullPtr = segmentC.getField("NULL").get(null); //NON-NLS
@@ -123,8 +142,6 @@ final class MacTextCommands {
       of.invoke(null, ptr, layouts(layoutC, ptr, ptr)), noOptions);
     sendBool = (MethodHandle) downcall.invoke(linker, msgSend,
       of.invoke(null, bool, layouts(layoutC, ptr, ptr, ptr)), noOptions);
-    sendPerform = (MethodHandle) downcall.invoke(linker, msgSend,
-      ofVoid.invoke(null, layouts(layoutC, ptr, ptr, ptr, ptr, bool)), noOptions);
     sendPtrArg = (MethodHandle) downcall.invoke(linker, msgSend,
       of.invoke(null, ptr, layouts(layoutC, ptr, ptr, ptr)), noOptions);
     sendVoidArg = (MethodHandle) downcall.invoke(linker, msgSend,
@@ -133,6 +150,56 @@ final class MacTextCommands {
       of.invoke(null, nsint, layouts(layoutC, ptr, ptr)), noOptions);
     sendAtIndex = (MethodHandle) downcall.invoke(linker, msgSend,
       of.invoke(null, ptr, layouts(layoutC, ptr, ptr, nsint)), noOptions);
+
+    // dispatch_get_main_queue() is a macro for &_dispatch_main_q
+    final Object system = lookupC.getMethod("libraryLookup", String.class, arenaC) //NON-NLS
+      .invoke(null, LIBSYSTEM, arena);
+    mainQueue = symbol(find, system, "_dispatch_main_q"); //NON-NLS
+    dispatchAsync = (MethodHandle) downcall.invoke(linker,
+      symbol(find, system, "dispatch_async_f"), //NON-NLS
+      ofVoid.invoke(null, layouts(layoutC, ptr, ptr, ptr)), noOptions);
+
+    // void (*)(void *context), calling runOnMainThread(context)
+    final MethodHandle target = MethodHandles.lookup()
+      .findStatic(MacTextCommands.class, "runOnMainThread", //NON-NLS
+        MethodType.methodType(void.class, Object.class))
+      .asType(MethodType.methodType(void.class, segmentC));
+    mainThreadFn = linkerC.getMethod("upcallStub", //NON-NLS
+        MethodHandle.class, descriptorC, arenaC, noOptions.getClass())
+      .invoke(linker, target, ofVoid.invoke(null, layouts(layoutC, ptr)), arena, noOptions);
+  }
+
+  /**
+   * Called by libdispatch on the main thread, once for each
+   * {@link #onMainThread} call. An exception thrown out of an upcall would
+   * take down the JVM, so nothing may escape.
+   */
+  @SuppressWarnings("unused")
+  private static void runOnMainThread(Object context) {
+    try {
+      final Runnable r = pending.poll();
+      if (r != null) {
+        r.run();
+      }
+    }
+    catch (Throwable t) { //NOPMD nothing may be thrown back into native code
+      logger.warn("Error on the AppKit main thread", t); //NON-NLS
+    }
+  }
+
+  /**
+   * Runs some AppKit work on the main thread, without waiting for it.
+   */
+  private void onMainThread(Runnable r) throws Throwable {
+    pending.add(r);
+    try {
+      dispatchAsync.invoke(mainQueue, nullPtr, mainThreadFn);
+    }
+    catch (Throwable t) {
+      // Not queued, so it must not be left for the next dispatch to run
+      pending.remove(r);
+      throw t;
+    }
   }
 
   private static Object symbol(java.lang.reflect.Method find, Object lookup, String name)
@@ -176,14 +243,21 @@ final class MacTextCommands {
    *
    * @param selector the Cocoa action, with its trailing colon
    */
-  static synchronized void send(String selector) {
+  static void send(String selector) {
     final MacTextCommands m = get();
     if (m == null) {
       return;
     }
 
     try {
-      m.sendToFileDialog(selector);
+      m.onMainThread(() -> {
+        try {
+          m.sendToFileDialog(selector);
+        }
+        catch (Throwable t) { //NOPMD the method handles declare Throwable
+          logger.warn("Could not send {} to the file dialog", selector, t); //NON-NLS
+        }
+      });
     }
     catch (Throwable t) { //NOPMD the method handles declare Throwable
       logger.warn("Could not send {} to the file dialog", selector, t); //NON-NLS
@@ -196,28 +270,44 @@ final class MacTextCommands {
    * do, instead of calling back into Java. Cocoa then delivers the action
    * itself, on its own thread, to whatever has the focus in the key window.
    *
-   * <p>The menu is found by the titles of its items, which must match
-   * {@code titles} exactly and in order.</p>
+   * <p>The menu is found by the titles of its first items, which must match
+   * {@code titles} exactly and in order. Items after those, such as the
+   * Start Dictation and Emoji &amp; Symbols items AppKit adds to a menu
+   * titled Edit, are left alone.</p>
+   *
+   * <p>The menu bar is walked and changed on the main thread, so this
+   * returns at once and reports the result later, on the main thread.</p>
    *
    * @param titles the titles of the menu's items
    * @param actions the Cocoa action for each item, such as {@code "paste:"}
-   * @return whether the menu was found and rewired
+   * @param done told whether the menu was found and rewired
    */
-  static synchronized boolean wireToFirstResponder(String[] titles, String[] actions) {
+  static void wireToFirstResponder(String[] titles, String[] actions, Consumer<Boolean> done) {
     final MacTextCommands m = get();
     if (m == null) {
-      return false;
+      done.accept(false);
+      return;
     }
 
     try {
-      return m.wire(titles, actions);
+      m.onMainThread(() -> {
+        boolean wired = false;
+        try {
+          wired = m.wire(titles, actions);
+        }
+        catch (Throwable t) { //NOPMD the method handles declare Throwable
+          logger.warn("Could not wire the Edit menu to the file dialog", t); //NON-NLS
+        }
+        done.accept(wired);
+      });
     }
     catch (Throwable t) { //NOPMD the method handles declare Throwable
       logger.warn("Could not wire the Edit menu to the file dialog", t); //NON-NLS
-      return false;
+      done.accept(false);
     }
   }
 
+  // Runs on the main thread
   private boolean wire(String[] titles, String[] actions) throws Throwable {
     final Object app = sendPtr.invoke(cls("NSApplication"), sel("sharedApplication")); //NON-NLS
     final Object mainMenu = sendPtr.invoke(app, sel("mainMenu")); //NON-NLS
@@ -225,23 +315,31 @@ final class MacTextCommands {
       return false;
     }
 
-    final Object[] wanted = new Object[titles.length];
-    for (int i = 0; i < titles.length; ++i) {
-      wanted[i] = sendPtrArg.invoke(cls("NSString"), sel("stringWithUTF8String:"), cString(titles[i])); //NON-NLS
+    // The titles are needed only for this walk
+    try (AutoCloseable local = (AutoCloseable) ofConfined.invoke(null)) {
+      final Object[] wanted = new Object[titles.length];
+      for (int i = 0; i < titles.length; ++i) {
+        wanted[i] = sendPtrArg.invoke(cls("NSString"), sel("stringWithUTF8String:"), //NON-NLS
+          allocateFrom.invoke(local, titles[i]));
+      }
+      return wire(mainMenu, wanted, actions);
     }
+  }
 
+  private boolean wire(Object mainMenu, Object[] wanted, String[] actions) throws Throwable {
+    final int n = wanted.length;
     final long count = (Long) sendLong.invoke(mainMenu, sel("numberOfItems")); //NON-NLS
     for (long i = 0; i < count; ++i) {
       final Object top = sendAtIndex.invoke(mainMenu, sel("itemAtIndex:"), i); //NON-NLS
       final Object menu = sendPtr.invoke(top, sel("submenu")); //NON-NLS
       if (isNull(menu) ||
-          (Long) sendLong.invoke(menu, sel("numberOfItems")) != titles.length) { //NON-NLS
+          (Long) sendLong.invoke(menu, sel("numberOfItems")) < n) { //NON-NLS
         continue;
       }
 
-      final Object[] items = new Object[titles.length];
+      final Object[] items = new Object[n];
       boolean match = true;
-      for (int j = 0; match && j < titles.length; ++j) {
+      for (int j = 0; match && j < n; ++j) {
         items[j] = sendAtIndex.invoke(menu, sel("itemAtIndex:"), (long) j); //NON-NLS
         final Object title = sendPtr.invoke(items[j], sel("title")); //NON-NLS
         match = isTrue(sendBool.invoke(title, sel("isEqualToString:"), wanted[j])); //NON-NLS
@@ -259,6 +357,7 @@ final class MacTextCommands {
     return false;
   }
 
+  // Runs on the main thread
   private void sendToFileDialog(String selector) throws Throwable {
     final Object app = sendPtr.invoke(cls("NSApplication"), sel("sharedApplication")); //NON-NLS
     final Object window = sendPtr.invoke(app, sel("keyWindow")); //NON-NLS
@@ -275,13 +374,17 @@ final class MacTextCommands {
       return;
     }
 
-    sendPerform.invoke(responder,
-      sel("performSelectorOnMainThread:withObject:waitUntilDone:"), //NON-NLS
-      action, nullPtr, (byte) 0);
+    // Already on the main thread, so the command can be sent directly
+    sendVoidArg.invoke(responder, action, nullPtr);
   }
 
   private Object cls(String name) throws Throwable {
-    return getClass.invoke(cString(name));
+    Object c = classes.get(name);
+    if (c == null) {
+      c = getClass.invoke(cString(name));
+      classes.put(name, c);
+    }
+    return c;
   }
 
   private Object sel(String name) throws Throwable {
@@ -294,7 +397,8 @@ final class MacTextCommands {
   }
 
   private Object cString(String s) throws ReflectiveOperationException {
-    // The global arena never frees, so names are interned via the caches
+    // The global arena never frees, so this is only for the class and
+    // selector names, which are cached
     return allocateFrom.invoke(arena, s);
   }
 

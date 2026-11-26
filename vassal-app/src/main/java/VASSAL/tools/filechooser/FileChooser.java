@@ -442,8 +442,15 @@ public abstract class FileChooser {
         return;
       }
 
-      final MacFileDialogMenus menus = MacFileDialogMenus.suspend();
+      final MacFileDialogMenus menus = new MacFileDialogMenus();
       try {
+        try {
+          menus.suspend();
+        }
+        catch (RuntimeException e) {
+          // Better a dialog with the old shortcut problems than no dialog
+          logger.warn("Could not suspend the menus for a macOS file dialog", e); //NON-NLS
+        }
         fd.setVisible(true);
       }
       finally {

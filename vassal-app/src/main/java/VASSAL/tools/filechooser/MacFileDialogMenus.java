@@ -19,8 +19,8 @@ package VASSAL.tools.filechooser;
 
 import java.awt.Component;
 import java.awt.Frame;
-import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -36,6 +36,9 @@ import javax.swing.JMenuItem;
 import javax.swing.KeyStroke;
 
 import VASSAL.i18n.Resources;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Keeps VASSAL's menu shortcuts away from a native macOS file dialog while
@@ -79,69 +82,111 @@ final class MacFileDialogMenus {
     { "General.select_all", "A", "selectAll:" },  //NON-NLS
   };
 
+  private static final Logger logger =
+    LoggerFactory.getLogger(MacFileDialogMenus.class);
+
+  /** An Edit menu taken off a menu bar, and where it was. */
+  private static final class Removal {
+    final JMenuBar bar;
+    final JMenu menu;
+    final int index;
+
+    Removal(JMenuBar bar, JMenu menu, int index) {
+      this.bar = bar;
+      this.menu = menu;
+      this.index = index;
+    }
+  }
+
   private final Map<JMenuItem, KeyStroke> stripped = new IdentityHashMap<>();
   private final Map<JMenuBar, JMenu> added = new IdentityHashMap<>();
   private final List<JMenu> disabled = new ArrayList<>();
-  private final List<JMenuBar> removedFrom = new ArrayList<>();
-  private final List<JMenu> removed = new ArrayList<>();
-  private final List<Integer> removedAt = new ArrayList<>();
+  private final List<Removal> removed = new ArrayList<>();
 
-  private MacFileDialogMenus() {
+  /**
+   * Takes the shortcuts off every menu item on every frame's menu bar, and
+   * gives each bar an Edit menu for the dialog if the Cocoa runtime can be
+   * reached.
+   *
+   * <p>Call this inside the {@code try} whose {@code finally} calls
+   * {@link #restore()}, so that whatever a failed suspend managed to do is
+   * still undone.</p>
+   */
+  void suspend() {
+    final boolean edit = MacTextCommands.isAvailable();
+    suspend(menuBars(), edit);
+    if (edit) {
+      // Done on the AppKit main thread, which logs whether it worked. If it
+      // did not, Cmd+X/C/V/A do nothing in the dialog, as before this fix.
+      wireEditMenu();
+    }
+    else {
+      logger.info("No Edit menu for the macOS file dialog: the Cocoa runtime cannot be reached"); //NON-NLS
+    }
   }
 
   /**
-   * Takes the shortcuts off every menu item on every frame's menu bar.
+   * Takes the shortcuts off every menu item on the given menu bars, greys
+   * out their menus, and if asked puts a stand-in Edit menu on each.
    *
-   * @return the state to pass to {@link #restore()} once the dialog closes
+   * @param bars the menu bars
+   * @param edit whether to add the stand-in Edit menus
    */
-  static MacFileDialogMenus suspend() {
-    final MacFileDialogMenus m = new MacFileDialogMenus();
-    final boolean edit = MacTextCommands.isAvailable();
-    for (final JMenuBar bar : menuBars()) {
+  void suspend(List<JMenuBar> bars, boolean edit) {
+    for (final JMenuBar bar : bars) {
       for (int i = 0; i < bar.getMenuCount(); ++i) {
-        m.strip(bar.getMenu(i));
-        m.disable(bar.getMenu(i));
+        strip(bar.getMenu(i));
+        disable(bar.getMenu(i));
       }
       if (edit) {
-        m.addEditMenu(bar);
+        addEditMenu(bar);
       }
     }
-    if (edit) {
-      // If this fails, the items' Swing actions still pass the commands on
-      wireEditMenu();
-    }
-    return m;
   }
 
   /**
    * Puts back the shortcuts taken off by {@link #suspend()}.
    */
   void restore() {
-    added.forEach((bar, menu) -> {
+    // Each step is done even if an earlier one fails, so that as much as
+    // possible is put back
+    added.forEach((bar, menu) -> attempt("remove the Edit menu", () -> { //NON-NLS
       bar.remove(menu);
       bar.revalidate();
-    });
+    }));
     added.clear();
-    disabled.forEach(menu -> menu.setEnabled(true));
+    disabled.forEach(menu -> attempt("re-enable a menu", () -> menu.setEnabled(true))); //NON-NLS
     disabled.clear();
 
     // Put back in the reverse order of removal, so the indices hold
     for (int i = removed.size() - 1; i >= 0; --i) {
-      final JMenuBar bar = removedFrom.get(i);
-      bar.add(removed.get(i), (int) removedAt.get(i));
-      bar.revalidate();
+      final Removal r = removed.get(i);
+      attempt("put back the Edit menu", () -> { //NON-NLS
+        // A removal recorded just before it failed may not have happened
+        if (r.menu.getParent() != r.bar) {
+          r.bar.add(r.menu, Math.min(r.index, r.bar.getMenuCount()));
+          r.bar.revalidate();
+        }
+      });
     }
-    removedFrom.clear();
     removed.clear();
-    removedAt.clear();
 
-    stripped.forEach((item, ks) -> {
+    stripped.forEach((item, ks) -> attempt("restore a shortcut", () -> { //NON-NLS
       // Leave alone an item someone gave a new shortcut in the meantime
       if (item.getAccelerator() == null) {
         item.setAccelerator(ks);
       }
-    });
+    }));
     stripped.clear();
+  }
+
+  private static void attempt(String what, Runnable step) {
+    try {
+      step.run();
+    }
+    catch (RuntimeException e) {
+      logger.warn("macOS file dialog: could not " + what, e); //NON-NLS
+    }
   }
 
   static List<JMenuBar> menuBars() {
@@ -165,11 +210,9 @@ final class MacFileDialogMenus {
     for (int i = bar.getMenuCount() - 1; i >= 0; --i) {
       final JMenu menu = bar.getMenu(i);
       if (menu != null && title.equals(menu.getText())) {
-        bar.remove(i);
-        removedFrom.add(bar);
-        removed.add(menu);
-        removedAt.add(i);
+        removed.add(new Removal(bar, menu, i));
         index = i;
+        bar.remove(i);
       }
     }
     if (index < 0) {
@@ -178,7 +221,8 @@ final class MacFileDialogMenus {
     }
 
     final JMenu menu = new JMenu(title);
-    final int mask = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+    // Cmd, which is the menu shortcut key on every Mac
+    final int mask = InputEvent.META_DOWN_MASK;
     for (final String[] c : COMMANDS) {
       final Action a = new AbstractAction(Resources.getString(c[0])) {
         private static final long serialVersionUID = 1L;
@@ -193,9 +237,9 @@ final class MacFileDialogMenus {
       menu.add(a);
     }
 
+    added.put(bar, menu);
     bar.add(menu, index);
     bar.revalidate();
-    added.put(bar, menu);
   }
 
   /**
@@ -209,7 +253,14 @@ final class MacFileDialogMenus {
       titles[i] = Resources.getString(COMMANDS[i][0]);
       actions[i] = COMMANDS[i][2];
     }
-    MacTextCommands.wireToFirstResponder(titles, actions);
+    MacTextCommands.wireToFirstResponder(titles, actions, wired -> {
+      if (wired) {
+        logger.info("macOS file dialog: Edit menu wired to Cocoa's first responder"); //NON-NLS
+      }
+      else {
+        logger.warn("macOS file dialog: Edit menu not found on the menu bar; Cmd+X/C/V/A will not work in the dialog"); //NON-NLS
+      }
+    });
   }
 
   /**
