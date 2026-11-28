@@ -17,6 +17,18 @@
   ],
   "changes": [
     {
+      "in": "3.8.4",
+      "since": "3.8.3",
+      "new_features": [
+      ],
+      "bug_fixes": [
+      ],
+      "improvements": [
+      ],
+      "other": [
+      ]
+    },
+    {
       "in": "3.8.3",
       "since": "3.8.2",
       "new_features": [
