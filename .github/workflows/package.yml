@@ -119,7 +119,7 @@ jobs:
           path: |
             ./dist/jdks/windows-x86_64
             ./dist/launch4j
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_x86_64-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -183,7 +183,7 @@ jobs:
           path: |
             ./dist/jdks/windows-aarch64
             ./dist/launch4j
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_aarch64-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -250,7 +250,7 @@ jobs:
           path: |
             ./dist/jdks/windows-x86_32
             ./dist/launch4j
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_x86_32-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -316,7 +316,7 @@ jobs:
             ./dist/jdks/macos-x86_64
             ./dist/jdks/macos-aarch64
             ./dist/lipo
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: macos-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
