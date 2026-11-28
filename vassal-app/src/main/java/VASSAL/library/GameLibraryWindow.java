@@ -40,11 +40,11 @@ import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-// For future upgrade
-// import java.text.ParseException;
 import java.text.DateFormat;
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,6 +55,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
 import javax.swing.AbstractAction;
@@ -849,7 +850,12 @@ public class GameLibraryWindow extends JFrame {
          * Run request in the background
          */
         @Override
-        protected Map<String, Project> doInBackground() throws Exception {
+        protected Map<String, Project> doInBackground()
+          throws URISyntaxException,
+                 MalformedURLException,
+                 IOException,
+                 IllegalArgumentException,
+                 ParseException {
           return library.getProjects(); // -1 for all
         }
         
@@ -862,7 +868,9 @@ public class GameLibraryWindow extends JFrame {
             projectsMap = get();
             updateProjects();
           }
-          catch (Exception e) {
+          catch (IllegalArgumentException |
+                 InterruptedException     |
+                 ExecutionException e) {
             ErrorDialog.show(e,
                              "LibraryBrowser.failed_fetch_projects"); //NON-NLS
           }
@@ -894,7 +902,10 @@ public class GameLibraryWindow extends JFrame {
     // Create a swing worker (thread) to do the request
     final SwingWorker<Void, Void> worker = new SwingWorker<>() {
       @Override
-      protected Void doInBackground() throws Exception {
+      protected Void doInBackground() throws URISyntaxException,
+                                             MalformedURLException,
+                                             IOException,
+                                             ParseException {
         library.getProject(node.getSlug(), node.getProject());
         return null;
       }
@@ -906,7 +917,8 @@ public class GameLibraryWindow extends JFrame {
           node.setLoaded(true);
           model.nodeStructureChanged(node);
         }
-        catch (Exception e) {
+        catch (InterruptedException |
+               ExecutionException e) {
           ErrorDialog.show(e, "LibraryBrowser.failed_load_project",
                            node.getProject().getTitle()); //NON-NLS
         }
@@ -916,13 +928,13 @@ public class GameLibraryWindow extends JFrame {
         }
       }
     };
-    try {
-      worker.execute();
-    }
-    catch (Exception e) {
-      // This should not happen
-      ErrorDialog.bug(e);
-    }
+    // try {
+    worker.execute();
+    // }
+    // catch (Exception e) {
+    // // This should not happen
+    // ErrorDialog.bug(e);
+    // }
   }
 
   // -----------------------------------------------------------------
@@ -940,99 +952,95 @@ public class GameLibraryWindow extends JFrame {
       return;
     }
 
-    try {
-      // Let user choose directory
-      final FileChooser chooser =
-        FileChooser.createFileChooser(this, null,
-                                      FileChooser.DIRECTORIES_ONLY);
-      if (chooser.showOpenDialog() != FileChooser.APPROVE_OPTION) {
-        return;
-      }
+    // Let user choose directory
+    final FileChooser chooser =
+      FileChooser.createFileChooser(this, null,
+                                    FileChooser.DIRECTORIES_ONLY);
+    if (chooser.showOpenDialog() != FileChooser.APPROVE_OPTION) {
+      return;
+    }
 
-      final File targetDirectory = chooser.getSelectedFile();
+    final File targetDirectory = chooser.getSelectedFile();
     
-      // Lock UI controls while downloading
-      downloadButton.setEnabled(false);
-      progressBar.setIndeterminate(false);
-      progressBar.setMinimum(0);
-      progressBar.setMaximum(selectedFiles.size());
-      progressBar.setValue(0);
-      progressBar.setString(Resources.getString("LibraryBrowser.start_downloads")); //NON-NLS
-      progressBar.setVisible(true);
+    // Lock UI controls while downloading
+    downloadButton.setEnabled(false);
+    progressBar.setIndeterminate(false);
+    progressBar.setMinimum(0);
+    progressBar.setMaximum(selectedFiles.size());
+    progressBar.setValue(0);
+    progressBar.setString(Resources.getString("LibraryBrowser.start_downloads")); //NON-NLS
+    progressBar.setVisible(true);
 
-      final SwingWorker<Void, String> worker = new SwingWorker<>() {
-          @Override
-          protected Void doInBackground() throws Exception {
-            int count = 0;
-            long total = 0;
-            for (final LibraryFile file : selectedFiles) 
-              total += file.getSize();
-            final FileSize tsize = new FileSize(total);
+    final SwingWorker<Void, String> worker = new SwingWorker<>() {
+        @Override
+        protected Void doInBackground() throws IOException,
+                                               URISyntaxException {
+          int count = 0;
+          long total = 0;
+          for (final LibraryFile file : selectedFiles) 
+            total += file.getSize();
+          final FileSize tsize = new FileSize(total);
 
-            long current = 0;
-            for (final LibraryFile file : selectedFiles) {
-              current += file.getSize();
-              final FileSize csize = new FileSize(current);
-              publish(Resources.getString("LibraryBrowser.download", //NON-NLS
-                                          file.getFileName(),
-                                          count + 1, selectedFiles.size(),
-                                          csize.toString(), tsize.toString()));
+          long current = 0;
+          for (final LibraryFile file : selectedFiles) {
+            current += file.getSize();
+            final FileSize csize = new FileSize(current);
+            publish(Resources.getString("LibraryBrowser.download", //NON-NLS
+                                        file.getFileName(),
+                                        count + 1, selectedFiles.size(),
+                                        csize.toString(), tsize.toString()));
                   
-              // Assumed downloading method
-              final File target = library.downloadFile(file, targetDirectory);
+            // Assumed downloading method
+            final File target = library.downloadFile(file, targetDirectory);
 
-              if (file.isModule()) {
-                moduleList.add(target.getName());
-                registeredModules.setValue(ArrayUtils.add((String[])registeredModules.getValue(),
-                                                          target.toString()));
-              }
-            
-              count++;
-              setProgress(count);
+            if (file.isModule()) {
+              moduleList.add(target.getName());
+              registeredModules.setValue(ArrayUtils.add((String[])registeredModules.getValue(),
+                                                        target.toString()));
             }
-            return null;
+            
+            count++;
+            setProgress(count);
           }
+          return null;
+        }
 
-          @Override
-          protected void process(List<String> chunks) {
-            // Update label text with current file being downloaded
-            progressBar.setString(chunks.get(chunks.size() - 1));
-            progressBar.setValue(getProgress());
-          }
+        @Override
+        protected void process(List<String> chunks) {
+          // Update label text with current file being downloaded
+          progressBar.setString(chunks.get(chunks.size() - 1));
+          progressBar.setValue(getProgress());
+        }
 
-          @Override
-          protected void done() {
-            try {
-              get();
-              InfoDialog.show("LibraryBrowser.downloaded", //NON-NLS
-                              selectedFiles.size(),
-                              targetDirectory.getAbsolutePath());
+        @Override
+        protected void done() {
+          try {
+            get();
+            InfoDialog.show("LibraryBrowser.downloaded", //NON-NLS
+                            selectedFiles.size(),
+                            targetDirectory.getAbsolutePath());
               
                               
-            }
-            catch (Exception e) {
-              ErrorDialog.show(e, "LibraryBrowser.error_downloading"); //NON-NLS
-            }
-            finally {
-              downloadButton.setEnabled(true);
-              progressBar.setVisible(false);
-            }
           }
-        };
-
-      // Standard SwingWorker progress listener
-      worker.addPropertyChangeListener(evt -> {
-        if ("progress".equals(evt.getPropertyName())) { //NON-NLS
-          progressBar.setValue((Integer) evt.getNewValue());
+          catch (InterruptedException |
+                 ExecutionException e) {
+            ErrorDialog.show(e, "LibraryBrowser.error_downloading"); //NON-NLS
+          }
+          finally {
+            downloadButton.setEnabled(true);
+            progressBar.setVisible(false);
+          }
         }
-      });
+      };
+
+    // Standard SwingWorker progress listener
+    worker.addPropertyChangeListener(evt -> {
+      if ("progress".equals(evt.getPropertyName())) { //NON-NLS
+        progressBar.setValue((Integer) evt.getNewValue());
+      }
+    });
       
-      worker.execute();
-    }
-    catch (Exception e) {
-      // This should hopefully not happen
-      ErrorDialog.bug(e);
-    }
+    worker.execute();
   }
 
   // _________________________________________________________________

@@ -16,8 +16,10 @@
  */
 package VASSAL.library;
 
-import java.io.File;
 import java.io.BufferedInputStream;
+import java.io.Console;
+import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -34,6 +36,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.DigestInputStream;
 import java.text.SimpleDateFormat;
 import java.text.ParseException;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.Collections;
 import java.util.Date;
@@ -43,8 +46,7 @@ import java.util.List;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.io.Console;
-import java.time.Instant;
+import java.util.NoSuchElementException;
 
 import com.github.zafarkhaja.semver.Version;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -62,11 +64,17 @@ import org.apache.hc.client5.http.impl.classic.HttpClients;
 import VASSAL.Info;
 import VASSAL.i18n.Resources;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Reads from the VASSAL game library and downloads its files.
  *
  */
 public class GameLibrary {
+  /** Logger instance */
+  private static final Logger logger =
+    LoggerFactory.getLogger(GameLibrary.class);
 
   /** The public API the library website uses. */
   protected static final String DEFAULT_API =
@@ -255,7 +263,7 @@ public class GameLibrary {
       if (!MessageDigest.isEqual(expect, got)) {
         throw new IOException(Resources.getString("LibraryBrowser.inconsistent_checksum", //NON-NLS
                                                   sha256,
-                                                      HexFormat.of().formatHex(got)));
+                                                  HexFormat.of().formatHex(got)));
       }
       return null;
     });
@@ -281,20 +289,37 @@ public class GameLibrary {
     try (InputStream in = new BufferedInputStream(Files.newInputStream(path))) {
       return readCachedProjects(in, ret);
     }
+    catch (FileNotFoundException e) {
+      logger.warn("Project cache not found in " + path);
+    }
+    catch (NoSuchElementException e) {
+      logger.warn("A project in the cache is malformed: " + e
+                  + ", trying from resources");
+    }
     catch (ParseException e) {
-      throw e;
+      logger.warn("Failed to parse project cache: " + e
+                  + ", trying from resource");
     }
-    catch (Exception ignored) {
+    catch (IOException e) {
+      logger.warn("Failed to read project cache: " + e
+                  + ", trying from resource");
     }
-    
+
     // If not in the configuration directory, try from resources
     try (InputStream in = new BufferedInputStream(GameLibrary.class.getResourceAsStream(RESOURCE_FILE))) {
       return readCachedProjects(in, ret);
     }
-    catch (ParseException e) {
-      throw e;
+    catch (NoSuchElementException e) {
+      logger.warn("A project in the cache is malformed: " + e
+                  + ", re-populate from GLS");
     }
-    catch (Exception ignored) {
+    catch (ParseException e) {
+      logger.warn("Failed to parse project cache: " + e
+                  + ", re-populate from GLS");
+    }
+    catch (IOException e) {
+      logger.warn("Failed to read project cache: " + e
+                  + ", re-populate from GLS");
     }
     
     // If no data found, update all projects updated after Epoch (1st
@@ -312,7 +337,7 @@ public class GameLibrary {
    */
   public Date readCachedProjects(InputStream          input,
                                  Map<String, Project> ret)
-    throws IOException, ParseException {
+    throws IOException, ParseException, NoSuchElementException {
     Date                       last    = new Date(0); // Epoch
     final ObjectMapper         mapper  = new ObjectMapper();
     final JsonNode             data    = mapper.readTree(input);
@@ -332,12 +357,12 @@ public class GameLibrary {
           date  == null ||
           title == null ||
           sort  == null) {
-        throw new IllegalArgumentException("Missing key in entry " +
-                                           " slug=" + slug +
-                                           " name=" + name +
-                                           " modified_at=" + date +
-                                           " title=" + title +
-                                           " sort=" + sort);
+        throw new NoSuchElementException("Missing key in project entry " +
+                                         " slug=" + slug +
+                                         " name=" + name +
+                                         " modified_at=" + date +
+                                         " title=" + title +
+                                         " sort=" + sort);
       }
       
       final Date     pdate   = parseDate(date.asText());
