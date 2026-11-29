@@ -302,14 +302,14 @@ for arch in $ARCHS ; do
             ;;
         macos-x86_64|macintel)
             get_temurin_jdk 			\
-                "${TEMURIN_MACOS_RELEASE}" 		\
+                "${TEMURIN_RELEASE}" 		\
                 mac 				\
                 x64 				\
                 "macos-x86_64/Contents/Home/jmods"
             ;;
         macos-aarch64|mac)
             get_liberica_jdk 			\
-                "${TEMURIN_MACOS_RELEASE}" 		\
+                "${TEMURIN_RELEASE}" 		\
                 mac 				\
                 aarch64 			\
                 "macos-aarch64/Contents/Home/jmods"
