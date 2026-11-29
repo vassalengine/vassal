@@ -246,9 +246,9 @@ $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.ico: $(DISTDIR)/windows/VASSAL.ico |
 $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.exe: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.l4j.xml $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.ico
 	$(LAUNCH4J) $(CURDIR)/$<
 
-$(TMPDIR)/windows-x86_32-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:="PE32 executable*Intel i386"
-$(TMPDIR)/windows-x86_64-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:="PE32\\+ executable.*x86-64"
-$(TMPDIR)/windows-aarch64-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:="PE32\\+ executable.*ARM64"
+$(TMPDIR)/windows-x86_32-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:="PE32 executable.*Intel i386"
+$(TMPDIR)/windows-x86_64-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:="PE32\+ executable.*x86-64"
+$(TMPDIR)/windows-aarch64-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:="PE32\+ executable.*ARM64"
 
 $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION) $(TMPDIR)/module_deps $(JDKDIR)/windows-%
 	jlink --module-path $(JDKDIR)/windows-$(*)/jmods --no-header-files --no-man-pages --add-modules $(file < $(TMPDIR)/module_deps) --compress=2 --output $(dir $(@D))
