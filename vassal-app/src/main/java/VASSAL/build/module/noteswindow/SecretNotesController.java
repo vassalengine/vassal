@@ -127,6 +127,8 @@ public class SecretNotesController implements GameComponent, CommandEncoder, Add
       notes.clear();
       rebuildControls();
     }
+    // Forget the copy the Notes window took when it was opened: it belongs to the previous game
+    captureState();
   }
 
   private void rebuildControls() {
