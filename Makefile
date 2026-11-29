@@ -248,9 +248,6 @@ $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.exe: $(TMPDIR)/windows-%-$(VERSION)-
 
 $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION) $(TMPDIR)/module_deps $(JDKDIR)/windows-%
 	jlink --module-path $(JDKDIR)/windows-$(*)/jmods --no-header-files --no-man-pages --add-modules $(file < $(TMPDIR)/module_deps) --compress=2 --output $(dir $(@D))
-	ls $(dir $(@D))
-	out=$$(file $@) && \
-	  echo $$out
 
 windows-x86_32-jlink-test: EXE_MATCH:="PE32\\+ executable.*x86-64"
 windows-x86_64-jlink-test: EXE_MATCH:="PE32 executable*Intel i386"
