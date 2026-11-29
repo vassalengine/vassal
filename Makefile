@@ -173,7 +173,9 @@ $(TMPDIR)/macos-%-$(VERSION)-build: $(TMPDIR)/macos-%-$(VERSION)-build/VASSAL.ap
 	find $@ -type d -exec chmod 755 \{\} \+
 	chmod 755 $@/VASSAL.app/Contents/MacOS/VASSAL.sh
 	chmod 755 $@/VASSAL.app/Contents/MacOS/jre/bin/{java,keytool}
-	file $@/VASSAL.app/Contents/MacOS/jre/bin/java
+	out=$$(file $@/VASSAL.app/Contents/MacOS/jre/bin/java) && \
+	  echo $$out && \
+	  (echo "$$out" | grep -q 'Mach-O universal binary with 2 architectures')
 	chmod 755 $@/VASSAL.app/Contents/MacOS/jre/lib/jspawnhelper
 
 $(TMPDIR)/VASSAL-$(VERSION)-macos-%-uncompressed.dmg: $(TMPDIR)/macos-%-$(VERSION)-build
