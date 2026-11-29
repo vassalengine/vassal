@@ -252,6 +252,15 @@ $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: $(TMPDI
 	out=$$(file $@) && \
 	  echo $$out
 
+windows-x86_32-jlink-test: EXE_MATCH:="PE32\\+ executable.*x86-64"
+windows-x86_64-jlink-test: EXE_MATCH:="PE32 executable*Intel i386"
+windows-aarch64-jlink-test: EXE_MATCH:="PE32\\+ executable.*ARM64"
+
+windows-%-jlink-test: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe
+	out=$$(file $<) && \
+	  echo $$out && \
+	  (echo "$$out" | grep -q "$(EXE_MATCH)"
+
 $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION): $(LIBDIR)/Vengine.jar $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.exe
 	mkdir -p $@
 	mv $(TMPDIR)/windows-$(*)-$(VERSION)-build/VASSAL.exe $@
@@ -268,7 +277,7 @@ $(TMPDIR)/windows-noinst-$(VERSION)-build/VASSAL-$(VERSION): $(TMPDIR)/windows-6
 	cp -a $< $@
 	mv $(TMPDIR)/windows-noinst-$(VERSION)-build/VASSAL.exe $@
 
-$(TMPDIR)/windows-%-$(VERSION)-build/install_files.inc: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION) $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe
+$(TMPDIR)/windows-%-$(VERSION)-build/install_files.inc: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION) $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe windows-%-jlink-test
 	for i in `find $< -type d` ; do \
 		echo SetOutPath \"\$$INSTDIR\\`echo $$i | \
 			sed -e 's|$</\?||' -e 's/\//\\\/g'`\" ; \
