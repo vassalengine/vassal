@@ -1,4 +1,6 @@
-3.8.4 - ???
+3.8.4 - 29 November 2026
+
+* 15423: Ensure that jlink/lipo made a universal MacOS executable
 
 3.8.3 - 28 November 2026
 
