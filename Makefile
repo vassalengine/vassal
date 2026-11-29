@@ -256,6 +256,8 @@ windows-x86_32-jlink-test: EXE_MATCH:="PE32\\+ executable.*x86-64"
 windows-x86_64-jlink-test: EXE_MATCH:="PE32 executable*Intel i386"
 windows-aarch64-jlink-test: EXE_MATCH:="PE32\\+ executable.*ARM64"
 
+.PHONY: windows-x86_32-jlink-test windows-x86_64-jlink-test windows-aarch64-jlink-test
+
 windows-%-jlink-test: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe
 	out=$$(file $<) && \
 	  echo $$out && \
