@@ -7,6 +7,7 @@
 L4J_VERSION=3.50
 LIPO_VERSION=0.8.4
 TEMURIN_RELEASE=27.0.1.1+4
+TEMURIN_MACOS_RELEASE=25.0.5.1+2
 LIBERICA_RELEASE=27.0.1.1+5
 LIBERICA_WIN32_RELEASE=21.0.13.1+5
 
@@ -300,20 +301,18 @@ for arch in $ARCHS ; do
                 "windows-aarch64"
             ;;
         macos-x86_64|macintel)
-            get_liberica_jdk 			\
-                "${LIBERICA_RELEASE}" 		\
-                macos 				\
-                x86 				\
-                64 \
-                "macos-x86_64"
+            get_temurin_jdk 			\
+                "${TEMURIN_MACOS_RELEASE}" 		\
+                mac 				\
+                x64 				\
+                "macos-x86_64/Contents/Home/jmods"
             ;;
         macos-aarch64|mac)
             get_liberica_jdk 			\
-                "${LIBERICA_RELEASE}" 		\
-                macos 				\
-                arm 			\
-                64 \
-                "macos-aarch64"
+                "${TEMURIN_MACOS_RELEASE}" 		\
+                mac 				\
+                aarch64 			\
+                "macos-aarch64/Contents/Home/jmods"
             ;;
         *)
             echo "Unknown architecture: ${arch} - ignored" > /dev/stderr
