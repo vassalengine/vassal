@@ -1,3 +1,7 @@
+3.8.5 - ???
+
+* 15422: Check that jlink produced Windows executables of the intended types
+
 3.8.4 - 29 November 2026
 
 * 15423: Ensure that jlink/lipo made a universal MacOS executable
