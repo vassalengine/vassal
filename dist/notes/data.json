@@ -44,6 +44,7 @@
       "other": [
         { "num": 15433, "desc": "Upgraded jackson-annotations to 2.23" },
         { "num": 15432, "desc": "Upgraded jackson-core to 2.23.0" },
+        { "num": 15431, "desc": "Upgraded jackson-databind to 2.23.0" },
         { "num": 15430, "desc": "Upgraded mockito-core to 5.25.0" }
       ]
     },
