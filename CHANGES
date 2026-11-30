@@ -2,6 +2,7 @@
 
 * 15433: Upgraded jackson-annotations to 2.23
 * 15432: Upgraded jackson-core to 2.23.0
+* 15431: Upgraded jackson-databind to 2.23.0
 * 15430: Upgraded mockito-core to 5.25.0
 * 15407: Added script for building the projects cache
 * 15422: Check that jlink produced Windows executables of the intended types
