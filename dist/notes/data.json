@@ -29,7 +29,8 @@
         { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
-        { "num": 15426, "Upgraded jackson-core to 2.18.11" }
+        { "num": 15432, "desc": "Upgraded jackson-core to 2.23.0" },
+        { "num": 15430, "desc": "Upgraded mockito-core to 5.25.0" }
       ]
     },
     {
