@@ -4,6 +4,7 @@
 
 3.8.5 - ???
 
+* 15426: Upgraded jackson-core to 2.18.11
 * 15407: Added script for building the projects cache
 * 15422: Check that jlink produced Windows executables of the intended types
 * 15395: Add UI to browse the Game Library and download from it
