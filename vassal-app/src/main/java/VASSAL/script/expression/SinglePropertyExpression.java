@@ -46,11 +46,12 @@ public class SinglePropertyExpression extends Expression {
         value = properties.get(getExpression());
       }
       if (value == null && ps != null) {
-        if (localized) {
-          value = (String) ps.getLocalizedProperty(getExpression());
-        }
-        else {
-          value = (String) ps.getProperty(getExpression());
+        // Not every property value is a String; "Moved", for one, is a Boolean
+        final Object o = localized ?
+          ps.getLocalizedProperty(getExpression()) :
+          ps.getProperty(getExpression());
+        if (o != null) {
+          value = o.toString();
         }
       }
     }
