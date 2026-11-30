@@ -57,6 +57,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.apache.hc.core5.http.HttpHeaders;
 import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
@@ -213,10 +214,9 @@ public class GameLibrary {
    */
   protected static String getJSON(URL url)
     throws IOException, URISyntaxException {
-    return getRequest(url, "application/json", response -> { //NON-NLS
-      return new String(response.getEntity().getContent().readAllBytes(), 
-                        StandardCharsets.UTF_8);
-    });
+    return getRequest(url, "application/json", response ->
+      EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8)
+    );
   }
 
   /**
