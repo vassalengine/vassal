@@ -298,7 +298,9 @@ public class NamedHotKeyConfigurer extends Configurer implements FocusListener {
     if (s == null) {
       return NamedKeyStroke.NULL_KEYSTROKE;
     }
-    final String[] parts = s.split(",");
+    // The name is everything after the second comma, and may itself
+    // contain commas, so split off only the key code and the modifiers
+    final String[] parts = s.split(",", 3);
     if (parts.length < 2) {
       return NamedKeyStroke.NULL_KEYSTROKE;
     }
