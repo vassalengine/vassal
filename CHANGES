@@ -1,6 +1,7 @@
 3.8.5 - ???
 
 * 15422: Check that jlink produced Windows executables of the intended types
+* 15395: Add UI to browse the Game Library and download from it
 
 3.8.4 - 29 November 2026
 

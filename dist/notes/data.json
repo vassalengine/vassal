@@ -20,6 +20,7 @@
       "in": "3.8.5",
       "since": "3.8.4",
       "new_features": [
+        { "num": 15395, "desc": "Add UI to browse the Game Library and download from it" }
       ],
       "bug_fixes": [
       ],
