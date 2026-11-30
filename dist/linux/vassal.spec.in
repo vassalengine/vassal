@@ -19,7 +19,7 @@ locally, in real time over the Internet or by email.  Vassal
 runs on all platforms and is free, open-source software.
 
 %prep
-echo "%{SHA256SUM0}	%{SOURCE0}" | sha256sum -c -
+echo "%{SHA256SUM0}  %{SOURCE0}" | sha256sum -c -
 
 %setup -q -n VASSAL-@RELEASE@
 

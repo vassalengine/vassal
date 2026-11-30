@@ -9,6 +9,7 @@ on:
 env:
   TEMURIN_SEMVER_VERSION: 27.0.1.1+4
   TEMURIN_REAL_VERSION: 27.0.1.1+4
+  TEMURIN_MACOS_VERSION: 25.0.5.1+2
   LIBERICA_VERSION: 27.0.1.1+5
   LIBERICA_WIN32_VERSION: 21.0.13.1+5
 
@@ -119,7 +120,7 @@ jobs:
           path: |
             ./dist/jdks/windows-x86_64
             ./dist/launch4j
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_x86_64-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -183,7 +184,7 @@ jobs:
           path: |
             ./dist/jdks/windows-aarch64
             ./dist/launch4j
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_aarch64-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -250,7 +251,7 @@ jobs:
           path: |
             ./dist/jdks/windows-x86_32
             ./dist/launch4j
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_x86_32-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -295,8 +296,8 @@ jobs:
         uses: actions/setup-java@v6.3.0
         id: setup-java
         with:
-          distribution: 'liberica'
-          java-version: ${{ env.LIBERICA_VERSION }}
+          distribution: 'temurin'
+          java-version: ${{ env.TEMURIN_MACOS_VERSION }}
           java-package: jdk
 
       - name: Cache Maven packages
@@ -316,11 +317,11 @@ jobs:
             ./dist/jdks/macos-x86_64
             ./dist/jdks/macos-aarch64
             ./dist/lipo
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: macos-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
-        run: ./bootstrap.sh -j ${{ env.LIBERICA_VERSION }} macos-x86_64 macos-aarch64
+        run: ./bootstrap.sh -j ${{ env.TEMURIN_MACOS_VERSION }} macos-x86_64 macos-aarch64
 
       - name: Build MacOS
         run: make release-macos

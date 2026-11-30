@@ -9,11 +9,11 @@ on:
 env:
   TEMURIN_SEMVER_VERSION: 27.0.1.1+4
   TEMURIN_REAL_VERSION: 27.0.1.1+4
+  TEMURIN_MACOS_VERSION: 25.0.5.1+2
   LIBERICA_VERSION: 27.0.1.1+5
   LIBERICA_WIN32_VERSION: 21.0.13.1+5
 
 jobs:
-  # Regular packages.  Note, we take the version number from the tag.
   package_linux_generic:
     name: Linux, Generic
     runs-on: ubuntu-26.04
@@ -27,7 +27,7 @@ jobs:
         run: sudo apt update
 
       - name: Install dependencies
-        run |
+        run: |
           sudo apt-get install ghostscript
           sudo pip install jinja2-cli --break-system-packages
 
@@ -79,7 +79,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           body_path: tmp/NOTES-gh
-          files:  |
+          files: |
             tmp/VASSAL-${{ github.ref_name }}-linux.tar.bz2
             tmp/VASSAL-${{ github.ref_name }}-other.zip
 
@@ -102,8 +102,8 @@ jobs:
         uses: actions/setup-java@v6.3.0
         id: setup-java
         with:
-          distribution: 'liberica'
-          java-version: ${{ env.LIBERICA_VERSION }}
+          distribution: 'temurin'
+          java-version: ${{ env.TEMURIN_MACOS_VERSION }}
           java-package: jdk
 
       - name: Cache Maven packages
@@ -123,11 +123,11 @@ jobs:
             ./dist/jdks/macos-x86_64
             ./dist/jdks/macos-aarch64
             ./dist/lipo
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: macos-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
-        run: ./bootstrap.sh -j ${{ env.LIBERICA_VERSION }} macos-x86_64 macos-aarch64
+        run: ./bootstrap.sh -j ${{ env.TEMURIN_MACOS_VERSION }} macos-x86_64 macos-aarch64
 
       - name: Make MacOS release package
         run: |
@@ -136,10 +136,9 @@ jobs:
       - name: Post Windows aarch64 artefact to release
         uses: softprops/action-gh-release@v3
         with:
-          files:  |
+          files: |
             tmp/VASSAL-${{ github.ref_name }}-macos-universal.dmg
 
-  # Regular packages. Note, we take the version number from the tag.
   package_win_aarch64:
     name: Windows aarch64
     runs-on: ubuntu-26.04
@@ -149,8 +148,8 @@ jobs:
         with:
           fetch-depth: 1
 
-       - name: Update container
-         run: sudo apt update
+      - name: Update container
+        run: sudo apt update
 
       - name: Install dependencies
         run: sudo apt-get install dos2unix ghostscript nsis
@@ -177,7 +176,7 @@ jobs:
           path: |
             ./dist/jdks/windows-aarch64
             ./dist/launch4
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_aarch64-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -190,10 +189,9 @@ jobs:
       - name: Post Windows aarch64 artefact to release
         uses: softprops/action-gh-release@v3
         with:
-          files:  |
+          files: |
             tmp/VASSAL-${{ github.ref_name }}-windows-aarch64.exe
 
-  # Regular packages. Note, we take the version number from the tag.
   package_win_x86_64:
     name: Windows x86_64
     runs-on: ubuntu-26.04
@@ -232,7 +230,7 @@ jobs:
           path: |
             ./dist/jdks/windows-x86_64
             ./dist/launch4j
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_x86_64-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -245,10 +243,9 @@ jobs:
       - name: Post Windows x86_64 artefact to release
         uses: softprops/action-gh-release@v3
         with:
-          files:  |
+          files: |
             tmp/VASSAL-${{ github.ref_name }}-windows-x86_64.exe
 
-  # Regular packages. Note, we take the version number from the tag.
   package_win_x86_32:
     name: Windows x86_32
     runs-on: ubuntu-26.04
@@ -286,7 +283,7 @@ jobs:
           path: |
             ./dist/jdks/windows-x86_32
             ./dist/launch4
-          key: ${{ runner.os }}-bootstrap-${{ hashFiles('bootstrap.sh') }}
+          key: win_x86_32-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
         if: steps.cache-bootstrap.outputs.cache-hit != 'true'
@@ -299,14 +296,14 @@ jobs:
       - name: Post artefacts to release
         uses: softprops/action-gh-release@v3
         with:
-          files:  |
+          files: |
             tmp/VASSAL-${{ github.ref_name }}-windows-x86_32.exe
 
   package_rpm:
     name: RPM
     runs-on: ubuntu-26.04
     needs:
-      - package
+      - package_linux_generic
     steps:
       - name: Update container
         run: |
@@ -485,11 +482,13 @@ jobs:
     name: Sha256 digest of packages
     runs-on: ubuntu-26.04
     needs:
-      - package
-      - package_win32
-      - package_aarch64
       - package_debian
+      - package_linux_generic
+      - package_macos
       - package_rpm
+      - package_win_aarch64
+      - package_win_x86_32
+      - package_win_x86_64
     steps:
       - name: Update container
         run: |
