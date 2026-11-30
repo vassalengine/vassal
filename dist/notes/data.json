@@ -38,7 +38,8 @@
       "bug_fixes": [
       ],
       "improvements": [
-        { "num": 15422, "desc": "Check that jlink produced Windows executables of the intended types" }
+        { "num": 15422, "desc": "Check that jlink produced Windows executables of the intended types" },
+        { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
       ]
