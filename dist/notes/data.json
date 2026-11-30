@@ -29,6 +29,7 @@
         { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
+        { "num": 15426, "Upgraded jackson-core to 2.18.11" }
       ]
     },
     {
