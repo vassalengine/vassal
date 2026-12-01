@@ -363,7 +363,8 @@ jobs:
       - name: Make changelog entry
         run: |
           eml="${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
-          EMAIL="${eml}" dch --release-heuristic log -v "${{ github.ref_name }}-1" "New upstream release"
+          nme="Vassal developers"
+          EMAIL="${eml}" NAME="${nme}" dch --distribution unstable --release-heuristic log -v "${{ github.ref_name }}-1" "New upstream release"
           cat debian/changelog
 
       - name: Set Debian variables

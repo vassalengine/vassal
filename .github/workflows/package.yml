@@ -358,9 +358,10 @@ jobs:
         if: ${{ contains(steps.deb_up_vers.outputs.UPSTREAM_VERSION,'snapshot') }}
         run: |
           eml="${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          nam="Vassal Developers"
           ver=$(make version-print 2>/dev/null | tr '_' '-')
           echo "Setting non-release Debian version to ${ver}-1"
-          EMAIL="${eml}" dch --release-heuristic log --force-bad-version -v ${ver}-1 "Snapshot build"
+          NAME="${nam}" EMAIL="${eml}" dch --distribution unstable --release-heuristic log --force-bad-version -v ${ver}-1 "Snapshot build"
       - name: Store DEB variables
         id: deb_vars
         run: |
