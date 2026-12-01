@@ -285,12 +285,11 @@ for arch in $ARCHS ; do
                 "windows-x86_32"
             ;;
         windows-x86_64|win64)
-            get_liberica_jdk 			\
-                "${LIBERICA_RELEASE}"	 	\
+            get_temurin_jdk 			\
+                "${TEMURIN_RELEASE}"	 	\
                 windows 			\
-                x86				\
-                64 \
-                "windows-x86_64"
+                x64				\
+                "windows-x86_64/jmods"
             ;;
         windows-aarch64|winarm)
             get_liberica_jdk 			\
