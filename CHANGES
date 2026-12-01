@@ -1,5 +1,6 @@
 3.8.5 - ???
 
+* 15437: Updated bundled Java to 27.0.1.1+4 (Windows x86_64)
 * 15433: Upgraded jackson-annotations to 2.23
 * 15432: Upgraded jackson-core to 2.23.0
 * 15431: Upgraded jackson-databind to 2.23.0
