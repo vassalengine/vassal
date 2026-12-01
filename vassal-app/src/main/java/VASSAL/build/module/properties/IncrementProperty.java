@@ -79,19 +79,24 @@ public class IncrementProperty implements PropertyChanger {
       if (!constraints.isNumeric()) { // Don't apply hidden constraints that have been "turned off" by module designer unchecking the numeric box
         value += incr;
       }
-      else if (constraints.isWrap()) {
+      else {
         final int min = constraints.getMinimumValue();
         final int max = constraints.getMaximumValue();
-        final int range = max - min + 1;
-        // NB: value - min + incr could be < 0 (but > -range), which is
-        // why we add range and mod a second time to ensure that the
-        // result is in [0,range).
-        value = min + ((value - min + incr) % range + range) % range;
-      }
-      else {
-        value += incr;
-        value = Math.min(constraints.getMaximumValue(), value);
-        value = Math.max(constraints.getMinimumValue(), value);
+        // A maximum below the minimum leaves nothing to wrap around in,
+        // and a maximum of exactly one below the minimum would divide by
+        // zero, so treat that case like a property which does not wrap.
+        if (constraints.isWrap() && max >= min) {
+          final int range = max - min + 1;
+          // NB: value - min + incr could be < 0 (but > -range), which is
+          // why we add range and mod a second time to ensure that the
+          // result is in [0,range).
+          value = min + ((value - min + incr) % range + range) % range;
+        }
+        else {
+          value += incr;
+          value = Math.min(max, value);
+          value = Math.max(min, value);
+        }
       }
       return String.valueOf(value);
     }
