@@ -64,6 +64,8 @@ import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.DefaultCellEditor;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JCheckBoxMenuItem;
@@ -74,6 +76,7 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTree;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
@@ -85,6 +88,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.tree.ExpandVetoException;
+import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.TreePath;
 import java.text.DecimalFormat;
 
@@ -144,6 +148,13 @@ public class GameLibraryWindow extends JFrame {
   protected        StringArrayConfigurer recentModules;
   protected        StringArrayConfigurer registeredModules;
   protected static List<String>          moduleList = new ArrayList<>();
+
+  private final ImageIcon moduleIcon;
+  private final ImageIcon extensionIcon;
+  private final ImageIcon saveIcon;
+  private final ImageIcon openGameFolderIcon;
+  private final ImageIcon closedGameFolderIcon;
+  private final ImageIcon fileIcon;
 
   private static final String[] COLUMN_NAMES = {
     "<html>&#10003;</html>",      //NON-NLS
@@ -475,6 +486,38 @@ public class GameLibraryWindow extends JFrame {
     }
   }
 
+  // -----------------------------------------------------------------
+  /**
+   * How to render tree entries
+   */
+  static class TreeCellRenderer extends DefaultTreeCellRenderer {
+    private static final long serialVersionUID = 1L;
+    @Override
+    public Component getTreeCellRendererComponent(JTree   tree,
+                                                  Object  value,
+                                                  boolean selected,
+                                                  boolean expanded,
+                                                  boolean leaf,
+                                                  int     row,
+                                                  boolean hasFocus) {
+      final Component ret = super.getTreeCellRendererComponent(tree,
+                                                               value,
+                                                               selected,
+                                                               expanded,
+                                                               leaf,
+                                                               row,
+                                                               hasFocus);
+      if (!(value instanceof TreeNode))
+        return ret;
+
+      setText(((TreeNode)value).toString());
+      setIcon(((TreeNode)value).getIcon(expanded));
+      
+      return ret;
+    }
+  }
+      
+    
   // _________________________________________________________________
   public GameLibraryWindow() throws IOException {
     super("Game Library"); //NON-NLS
@@ -518,6 +561,19 @@ public class GameLibraryWindow extends JFrame {
     };
     shutDownAction.putValue(Action.NAME, Resources.getString("General.quit"));
 
+    // --- Load Icons ---
+    moduleIcon = new ImageIcon(
+      getClass().getResource("/images/mm-module.png")); //NON-NLS
+    extensionIcon = new ImageIcon(
+      getClass().getResource("/images/mm-extension-active.png")); //NON-NLS
+    saveIcon = new ImageIcon(
+      getClass().getResource("/images/Save16.gif")); //NON-NLS
+    openGameFolderIcon = new ImageIcon(
+      getClass().getResource("/images/mm-gamefolder-open.png")); //NON-NLS
+    closedGameFolderIcon = new ImageIcon(
+      getClass().getResource("/images/mm-gamefolder-closed.png")); //NON-NLS
+    fileIcon = new ImageIcon(getClass().getResource("/images/mm-file.png")); //NON-NLS
+    
     // --- Build the UI ---
     setupMainInterface(shutDownAction);
     setupMenu(shutDownAction);
@@ -561,11 +617,27 @@ public class GameLibraryWindow extends JFrame {
     setLocationRelativeTo(null);
     setLayout(new BorderLayout());
 
+    
+
     // Setup TreeTable and Model
     final RootNode rootNode = new RootNode();
     model     = new LibraryTreeTableModel(rootNode);    
-    treeTable = new JXTreeTable(model);
+    treeTable = new JXTreeTable(model) {
+      /**
+       * Update UI on Look'n'Feel change
+       */
+      @Override
+      public void updateUI() {
+        super.updateUI();
+        // Unconditionally turn off grid rendering.  All views should
+        // have no grid, whether the look'n'feel normally would do it,
+        // or because of a mistake in the back-end rendering.
+        setShowGrid(false);
+      }
+    };
+        
     treeTable.setRootVisible(false);
+    treeTable.setTreeCellRenderer(new TreeCellRenderer());
     treeTable.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
     // treeTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
     treeTable.setShowsRootHandles(true);
@@ -1042,7 +1114,7 @@ public class GameLibraryWindow extends JFrame {
       
     worker.execute();
   }
-
+  
   // _________________________________________________________________
   /**
    * Common interface assumed for all nodes
@@ -1088,15 +1160,20 @@ public class GameLibraryWindow extends JFrame {
 
     /** Whether column can be editted */
     boolean  canEdit(int column);
+
+    /** Get current icon */
+    Icon getIcon(boolean expanded);
   }
 
   // -----------------------------------------------------------------
   /**
    * Implement most things for common node interface
    */
-  private abstract static class AbstractNode implements TreeNode {
+  private abstract class AbstractNode implements TreeNode {
     protected final TreeNode parent;
     protected static boolean allowUpdate = false;
+    protected Icon openIcon;
+    protected Icon closedIcon;
     /**
      * Whether we allow updating known modules
      */
@@ -1115,16 +1192,32 @@ public class GameLibraryWindow extends JFrame {
      * Construct
      */
     public AbstractNode() {
-      this(null);
+      this(null, null, null);
     }
 
     /**
      * Construct from a parent
      */
     public AbstractNode(TreeNode p) {
-      parent = p;
+      this(p, openGameFolderIcon, closedGameFolderIcon);
     }
 
+    /**
+     * Construct from a parent
+     */
+    public AbstractNode(TreeNode p, Icon open) {
+      this(p, open, open);
+    }
+    
+    /**
+     * Construct from a parent
+     */
+    public AbstractNode(TreeNode p, Icon open, Icon closed) {
+      parent     = p;
+      openIcon   = open;
+      closedIcon = closed;
+    }
+    
     /**
      * Get the parent node - used to find path to a node
      */
@@ -1198,6 +1291,14 @@ public class GameLibraryWindow extends JFrame {
     }
 
     /**
+     * Return as string, so as to facilitate search on name column
+     */
+    @Override
+    public String toString() { 
+      return getValueAt(NAME_COLUMN).toString();
+    }
+    
+    /**
      * Add selected files by recursing the hierarchy until we hit a
      * leaf
      */
@@ -1235,14 +1336,18 @@ public class GameLibraryWindow extends JFrame {
     public boolean canEdit(int column) {
       return false;
     }
-    
+
+    @Override
+    public Icon getIcon(boolean expanded) {
+      return expanded ? openIcon : closedIcon;
+    }
   }
 
   // -----------------------------------------------------------------
   /**
    * The root of the hierarchy
    */
-  private static class RootNode extends AbstractNode {
+  private class RootNode extends AbstractNode {
     private final List<ProjectNode> children = new ArrayList<>();
 
     public RootNode() {
@@ -1285,7 +1390,7 @@ public class GameLibraryWindow extends JFrame {
    * A node corresponding to a project.  Note, we do lazy loading of
    * the details of a project.
    */
-  private static class ProjectNode extends AbstractNode {
+  private class ProjectNode extends AbstractNode {
     private final String slug;
     private final Project project;
     private final List<Object> dummyChildren = Collections.singletonList(Resources.getString("LibraryBrowser.dummy_children")); //NON-NLS
@@ -1379,7 +1484,7 @@ public class GameLibraryWindow extends JFrame {
   /**
    * A node corresponding to a package
    */
-  private static class PackageNode extends AbstractNode {
+  private class PackageNode extends AbstractNode {
     private final Package pkg;
     private final List<ReleaseNode> children = new ArrayList<>();
 
@@ -1422,7 +1527,7 @@ public class GameLibraryWindow extends JFrame {
   /**
    * A node corresponding to a release
    */
-  private static class ReleaseNode extends AbstractNode {
+  private class ReleaseNode extends AbstractNode {
     private       Boolean selected;
     private final Release release;
     private final List<FileNode> children = new ArrayList<>();
@@ -1515,12 +1620,16 @@ public class GameLibraryWindow extends JFrame {
   /**
    * A node (leaf) corresponding to a file
    */
-  private static class FileNode extends AbstractNode {
+  private class FileNode extends AbstractNode {
     private       Boolean selected;
     private final LibraryFile file;
     
     public FileNode(TreeNode parent, LibraryFile f) {
-      super(parent);
+      super(parent,
+            f.isModule() ? moduleIcon :
+            f.isExtension() ? extensionIcon :
+            f.isSave() || f.isLog() ? saveIcon :
+            fileIcon);
       file     = f;
       selected = Boolean.FALSE;
     }
