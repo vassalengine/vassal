@@ -379,7 +379,8 @@ public class LookAndFeelConfigurer extends Configurer {
       final String[] p = s.split("#");
       jarFileName      = p[0];
       lafClassNames.clear();
-      lafClassNames.addAll(Arrays.asList(p[1].split("&")));
+      if (p.length > 1)
+        lafClassNames.addAll(Arrays.asList(p[1].split("&")));
     }
 
     /**
@@ -394,8 +395,11 @@ public class LookAndFeelConfigurer extends Configurer {
     }
     
     public boolean isValid() {
-      return (jarFileName  != null && !jarFileName.isBlank() &&
-              !lafClassNames.isEmpty());
+      return (jarFileName  != null 
+              && !jarFileName.isBlank()
+              // It's OK to not have chosen any classes 
+              // && !lafClassNames.isEmpty()
+              );
     }
       
     /**
@@ -490,7 +494,7 @@ public class LookAndFeelConfigurer extends Configurer {
           if (LookAndFeel.class.isAssignableFrom(cls)) {
             final LookAndFeel lnf =
               (LookAndFeel)cls.getDeclaredConstructor().newInstance();
-            
+
             UIManager.installLookAndFeel(lnf.getName(), cls.getName());
           }
           else {
@@ -631,10 +635,12 @@ public class LookAndFeelConfigurer extends Configurer {
     }
     
     /**
-     * Set the value from a string - e.g., when we read in from file
+     * Set the value from a string - e.g., when we read in from file.
      */
     @Override
     public void setValue(String s) {
+      setValue(new LafJarInfo());
+
       getInfo().setValue(s);
     }
 
@@ -672,7 +678,11 @@ public class LookAndFeelConfigurer extends Configurer {
     }
 
     /**
-     * Get configurer for a new entry in list, or recreate one.
+     * Get configurer for a new entry in list, or recreate one. Note,
+     * this configurer will be used solely as a factory, meaning it
+     * must return a new object every time getValue is called on it.
+     * Otherwise, all entries will point to the same LafJarInfo
+     * object.
      */
     @Override
     protected Configurer buildChildConfigurer() {
@@ -693,15 +703,34 @@ public class LookAndFeelConfigurer extends Configurer {
       
 
     /**
+     * Clean list of invalid jars
+     */
+    public void cleanList() {
+      final List<Object> toRemove = new ArrayList<>();
+      for (final Object o : getListValue()) {
+        final LafJarInfo item = (LafJarInfo)o;
+        
+        if (!item.isValid()) {
+          toRemove.add(o);
+        }
+      }
+
+      for (final Object o : toRemove) {
+        getListValue().remove(o);
+      }
+      updateControls();
+    }
+    
+    /**
      * Add JAR urls to our loader
      */
     public void updateLoader() {
+      cleanList();
+      
       for (final Object o : getListValue()) {
         final LafJarInfo item = (LafJarInfo)o;
         final URL        url  = item.getURL();
-        if (url == null)
-          continue;
-        
+
         loader.addURL(url);
       }
     }
@@ -713,6 +742,8 @@ public class LookAndFeelConfigurer extends Configurer {
     public void updateAvailable() {
       for (final Object o : getListValue()) {
         final LafJarInfo info = (LafJarInfo)o;
+        if (!info.isValid())
+          continue;
         info.makeAvailable(loader);
       }
       if (lafConfigurer != null) {
@@ -1036,7 +1067,7 @@ public class LookAndFeelConfigurer extends Configurer {
         
       }
       laf.setSelectedItem(current == null ? sysInfo : current);
-
+      
       updating = false;
     }
 
