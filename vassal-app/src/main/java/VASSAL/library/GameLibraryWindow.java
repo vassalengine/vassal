@@ -306,7 +306,6 @@ public class GameLibraryWindow extends JFrame {
       // take it to mean no defined value (tri-state: true, false,
       // unknown).
       final Component ret = (value instanceof Boolean ? this : nullComponent);
-
       if (isSelected) {
         ret.setForeground(table.getSelectionForeground());
         ret.setBackground(table.getSelectionBackground());
@@ -633,6 +632,11 @@ public class GameLibraryWindow extends JFrame {
         // have no grid, whether the look'n'feel normally would do it,
         // or because of a mistake in the back-end rendering.
         setShowGrid(false);
+        // Have to set our boolean and date renderer here again,
+        // because the UI will otherwise set them 
+        setDefaultRenderer(Boolean.class, new BooleanRenderer());
+        setDefaultRenderer(Date.class, new DateRenderer());
+        setDefaultEditor(Boolean.class, new BooleanEditor());
       }
     };
         
@@ -664,9 +668,9 @@ public class GameLibraryWindow extends JFrame {
     treeTable.setDefaultRenderer(Boolean.class, new BooleanRenderer());
     treeTable.setDefaultRenderer(Date.class, new DateRenderer());
     treeTable.setDefaultRenderer(FileSize.class, new FileSizeRenderer());
+    treeTable.setDefaultRenderer(URL.class, new URLRenderer());
     treeTable.setDefaultEditor(URL.class, new URLEditor());
     treeTable.setDefaultEditor(Boolean.class, new BooleanEditor());
-    treeTable.setDefaultRenderer(URL.class, new URLRenderer());
       
 
     // Add tree expansion listener for lazy loading child items

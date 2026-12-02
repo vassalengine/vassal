@@ -455,6 +455,8 @@ public class LookAndFeelConfigurer extends Configurer {
 
           ret.add(fqName);
         }
+        ret.sort(null);
+          
         return ret;
       }
       catch (IOException e) {
@@ -462,7 +464,6 @@ public class LookAndFeelConfigurer extends Configurer {
                          "LookAndFeel.scan_jar_fail",
                          jarFileName);
       }
-      
       return ret;
     }
 
@@ -579,7 +580,7 @@ public class LookAndFeelConfigurer extends Configurer {
       classes.setEnabled(false);
 
       model.addAll(getInfo().getClasses());
-      if (model.isEmpty())
+      if (model.isEmpty()) 
         // Leave classes disabled 
         return;
 
@@ -614,7 +615,7 @@ public class LookAndFeelConfigurer extends Configurer {
       panel.add(filename.getControls());
       
       classes  = new JList<>(model);
-      classes.setVisibleRowCount(5);
+      classes.setVisibleRowCount(7);
       updateClasses();
 
       final JScrollPane scroll = new JScrollPane(classes);
@@ -1164,11 +1165,11 @@ public class LookAndFeelConfigurer extends Configurer {
     }
 
     panel = new ConfigurerPanel(null, "[]rel[fill,grow]", "[]rel[fill,grow]"); // NON-NLS 
-    final JPanel right = new JPanel(new MigLayout("fill", "[fill]"));
+    final JPanel right = new JPanel(new MigLayout("fill", "[fill,grow]"));
     panel.add(right);
 
     right.add(lafConfigurer.getControls(), "growx, wrap");
-    right.add(lafJarsConfigurer.getControls(), "growx");
+    right.add(lafJarsConfigurer.getControls(), "growx, growy");
     lafConfigurer.addPropertyChangeListener(e -> setValue(lafConfigurer.getValueString()));
 
     return panel;
