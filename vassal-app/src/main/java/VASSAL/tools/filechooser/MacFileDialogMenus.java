@@ -20,7 +20,6 @@ package VASSAL.tools.filechooser;
 import java.awt.Component;
 import java.awt.Frame;
 import java.awt.event.ActionEvent;
-import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -36,6 +35,7 @@ import javax.swing.JMenuItem;
 import javax.swing.KeyStroke;
 
 import VASSAL.i18n.Resources;
+import VASSAL.tools.swing.SwingUtils;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -221,8 +221,7 @@ final class MacFileDialogMenus {
     }
 
     final JMenu menu = new JMenu(title);
-    // Cmd, which is the menu shortcut key on every Mac
-    final int mask = InputEvent.META_DOWN_MASK;
+    final int mask = SwingUtils.getMenuShortcutKeyMask();
     for (final String[] c : COMMANDS) {
       final Action a = new AbstractAction(Resources.getString(c[0])) {
         private static final long serialVersionUID = 1L;
