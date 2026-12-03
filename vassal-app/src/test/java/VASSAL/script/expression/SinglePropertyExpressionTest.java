@@ -3,6 +3,7 @@ package VASSAL.script.expression;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.instanceOf;
 
 import VASSAL.build.module.properties.PropertySource;
 
@@ -56,6 +57,34 @@ public class SinglePropertyExpressionTest implements Auditable {
     // No value found
     s = e.evaluate(null, null, false, this, audit);
     assertThat(s, is(equalTo("")));
+  }
+
+  /**
+   * A property value need not be a String: "Moved", for one, is a Boolean.
+   * A BeanShell expression which is just a property name, such as a
+   * Calculated Property whose expression is Moved, is evaluated as a
+   * SinglePropertyExpression, so it must cope with that.
+   */
+  @Test
+  public void evaluateNonStringProperty() throws ExpressionException {
+    final PropertySource source = new PropertySource() {
+      @Override
+      public Object getProperty(Object key) {
+        return PROP1_KEY.equals(key) ? Boolean.TRUE : null;
+      }
+
+      @Override
+      public Object getLocalizedProperty(Object key) {
+        return getProperty(key);
+      }
+    };
+
+    final Expression e = BeanShellExpression.createExpression(PROP1_KEY, true);
+    assertThat(e, is(instanceOf(SinglePropertyExpression.class)));
+
+    final AuditTrail audit = new AuditTrail(this, e.getExpression());
+    assertThat(e.evaluate(source, null, false, this, audit), is(equalTo("true")));
+    assertThat(e.evaluate(source, null, true, this, audit), is(equalTo("true")));
   }
 
   static class Source implements PropertySource {
