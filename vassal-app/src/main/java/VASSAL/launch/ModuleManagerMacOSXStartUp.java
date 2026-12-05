@@ -18,7 +18,6 @@
 package VASSAL.launch;
 
 import java.awt.Desktop;
-import java.io.File;
 
 public class ModuleManagerMacOSXStartUp extends MacOSXStartUp {
   @Override
@@ -27,16 +26,14 @@ public class ModuleManagerMacOSXStartUp extends MacOSXStartUp {
     setupApplicationListeners();
   }
 
+  /**
+   * Handle files opened from the Finder (double-click, drag onto the
+   * Dock icon, "Open With", or <code>open file.vmod</code>). macOS
+   * delivers these as Apple Events rather than as command-line arguments,
+   * both when VASSAL is started by the open and when it is already running.
+   */
   protected void setupApplicationListeners() {
     final Desktop app = Desktop.getDesktop();
-    app.setOpenFileHandler(e -> {
-      final String filename = e.getFiles().get(0).toString();
-      if (filename.endsWith(".vmod")) { //NON-NLS
-        final LaunchRequest lr = new LaunchRequest();
-        lr.mode = LaunchRequest.Mode.LOAD;
-        lr.module = new File(filename);
-        ModuleManager.getInstance().execute(lr);
-      }
-    });
+    app.setOpenFileHandler(e -> ModuleManager.getInstance().openFiles(e.getFiles()));
   }
 }

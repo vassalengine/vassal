@@ -317,6 +317,7 @@ jobs:
             ./dist/jdks/macos-x86_64
             ./dist/jdks/macos-aarch64
             ./dist/lipo
+            ./dist/rcodesign
           key: macos-bootstrap-${{ hashFiles('bootstrap.sh') }}
 
       - name: Install packaging dependencies
