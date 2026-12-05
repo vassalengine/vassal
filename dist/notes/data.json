@@ -17,11 +17,49 @@
   ],
   "changes": [
     {
+      "in": "3.8.5",
+      "since": "3.8.4",
+      "new_features": [
+        { "num": 15395, "desc": "Add UI to browse the Game Library and download from it" }
+      ],
+      "bug_fixes": [
+      ],
+      "improvements": [
+        { "num": 15422, "desc": "Check that jlink produced Windows executables of the intended types" },
+        { "num": 15407, "desc": "Added script for building the projects cache" }
+      ],
+      "other": [
+        { "num": 15441, "desc": "Upgraded asciidoctorj-pdf to 2.3.28" },
+        { "num": 15440, "desc": "Upgraded exec-maven-plugin to 3.8.0" },
+        { "num": 15439, "desc": "Upgraded checkstyle to 14.5.0" },
+        { "num": 15437, "desc": "Updated bundled Java to 27.0.1.1+4 (Windows x86_64)" },
+        { "num": 15433, "desc": "Upgraded jackson-annotations to 2.23" },
+        { "num": 15432, "desc": "Upgraded jackson-core to 2.23.0" },
+        { "num": 15431, "desc": "Upgraded jackson-databind to 2.23.0" },
+        { "num": 15430, "desc": "Upgraded mockito-core to 5.25.0" }
+      ]
+    },
+    {
+      "in": "3.8.4",
+      "since": "3.8.3",
+      "new_features": [
+      ],
+      "bug_fixes": [
+        { "num": 15423, "desc": "Ensure that jlink/lipo made a universal MacOS executable" }
+      ],
+      "improvements": [
+      ],
+      "other": [
+      ]
+    },
+    {
       "in": "3.8.3",
       "since": "3.8.2",
       "new_features": [
       ],
       "bug_fixes": [
+        { "num": 15404, "desc": "Place an ADC2 setup stack by position when the grid cannot name it" },
+        { "num": 15403, "desc": "Ensure a Game Piece Image Definitions manager exists during build" },
         { "num": 15380, "desc": "An unreadable piece definition should not prevent opening the module" },
         { "num": 15379, "desc": "Skip an empty slot when looking for an At-Start Stack's top piece" },
         { "num": 13578, "desc": "Don't crash the Editor search on a component with an unset field" },
@@ -37,19 +75,27 @@
         { "num": 15364, "desc": "Do not let a zoom-to-fit on a boardless map set an infinite zoom" },
         { "num": 15363, "desc": "Quote a value ending with a backslash so it keeps its delimiter" },
         { "num": 15362, "desc": "Change the Module Manager's tree only on the Event Dispatch Thread" },
-        { "num": 15361, "desc": "Tell .deb users to install with apt rather than dpkg" },
         { "num": 15360, "desc": "Encode subprocess arguments the ANSI code page cannot carry" },
         { "num": 15351, "desc": "Hand out a snapshot of a room's players, not a live view" },
         { "num": 15350, "desc": "Bound the apply-on-move key, which can re-enter the trait that moved" },
         { "num": 15349, "desc": "Clear the fast-forward flag even when the fast-forward fails" },
         { "num": 15344, "desc": "Strip document-structure tags from chat messages" },
-        { "num": 15319, "desc": "Fix InvalidPathException on non-ASCII filenames under a broken locale" }
+        { "num": 15319, "desc": "Fix InvalidPathException on non-ASCII filenames under a broken locale" },
+        { "num": 15308, "desc": "Work around an NPE when contstructing a file dialog on Windows" },
+        { "num": 15286, "desc": "Don't open saves and logs written by newer major or minor versions, via LaunchRequest" }
       ],
       "improvements": [
+        { "num": 15416, "desc": "Resolve Asciidoctor warnings" },
+        { "num": 15412, "desc": "Don't use deprecated CloseableHttpClient.execute method" },
         { "num": 15353, "desc": "Let preferences be saved when the file on disk is corrupt" },
         { "num": 15312, "desc": "Build the Module Manager window on request, not during class init" }
       ],
       "other": [
+        { "num": 15411, "desc": "Upgraded license-maven-plugin to 2.10.0" },
+        { "num": 15398, "desc": "Upgraded apache-maven to 3.10.2" },
+        { "num": 15397, "desc": "Upgraded maven-artifact to 3.10.2" },
+        { "num": 15396, "desc": "Upgraded logback-classic to 1.6.8" },
+        { "num": 15373, "desc": "Updated bundled Java to 27.0.1.1+5 (Windows x86_64, aarch64; MacOS), 21.0.13.1+5 (Windows x86_32)" }
       ]
     },
     {
@@ -71,6 +117,9 @@
         { "num": 15247, "desc": "Prevent pieces vanishing when a move is undone" }
       ],
       "improvements": [
+        { "num": 15402, "desc": "Don't report bugs for versions of VASL < 6.7.4" },
+        { "num": 15399, "desc": "Add missing hashCode() to Parameter" },
+        { "num": 15394, "desc": "Report a class the module does not contain as bad module data" },
         { "num": 15329, "desc": "Report a corrupt module prefs file as a read error instead of a bug" }
       ],
       "other": [

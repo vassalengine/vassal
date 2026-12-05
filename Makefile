@@ -47,7 +47,7 @@ JDKDIR:=$(DISTDIR)/jdks
 JDOCDIR:=jdoc
 
 # numeric part of the version only
-VNUM:=3.8.3
+VNUM:=3.8.5
 # major-minor part of the version
 V_MAJ_MIN:=$(shell echo "$(VNUM)" | cut -f1,2 -d'.')
 
@@ -193,7 +193,9 @@ $(TMPDIR)/macos-%-$(VERSION)-build: $(TMPDIR)/macos-%-$(VERSION)-build/VASSAL.ap
 	chmod 755 $@/VASSAL.app/Contents/MacOS/VASSAL $@/VASSAL.app/Contents/Resources/VASSAL.sh
 	chmod 755 $@/VASSAL.app/Contents/runtime/Contents/Home/bin/{java,keytool}
 	file $@/VASSAL.app/Contents/MacOS/VASSAL
-	file $@/VASSAL.app/Contents/runtime/Contents/Home/bin/java
+	out=$$(file $@/VASSAL.app/Contents/runtime/Contents/Home/bin/java) && \
+	  echo $$out && \
+	  (echo "$$out" | grep -q 'Mach-O universal binary with 2 architectures')
 	chmod 755 $@/VASSAL.app/Contents/runtime/Contents/Home/lib/jspawnhelper
 	# ad-hoc sign the whole bundle, so that the launcher's own signature
 	# is not taken as the bundle's (Gatekeeper rejects that as broken)
@@ -267,7 +269,15 @@ $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.ico: $(DISTDIR)/windows/VASSAL.ico |
 $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.exe: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.l4j.xml $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.ico
 	$(LAUNCH4J) $(CURDIR)/$<
 
-$(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION): $(LIBDIR)/Vengine.jar $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.exe $(TMPDIR)/module_deps $(JDKDIR)/windows-%
+$(TMPDIR)/windows-x86_32-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:=PE32 executable.*Intel i386
+$(TMPDIR)/windows-x86_64-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:=PE32+ executable.*x86-64
+$(TMPDIR)/windows-aarch64-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: EXE_MATCH:=PE32+ executable.*ARM64
+
+$(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION) $(TMPDIR)/module_deps $(JDKDIR)/windows-%
+	jlink --module-path $(JDKDIR)/windows-$(*)/jmods --no-header-files --no-man-pages --add-modules $(file < $(TMPDIR)/module_deps) --compress=2 --output $(dir $(@D))
+	out=$$(file $@) && echo $$out && (echo "$$out" | grep -q '$(EXE_MATCH)')
+
+$(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION): $(LIBDIR)/Vengine.jar $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL.exe
 	mkdir -p $@
 	mv $(TMPDIR)/windows-$(*)-$(VERSION)-build/VASSAL.exe $@
 	cp -a CHANGES $@/CHANGES.txt
@@ -278,13 +288,12 @@ $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION): $(LIBDIR)/Vengine.jar $(
 	find $@ -type f -exec chmod 644 \{\} \+
 	find $@ -type d -exec chmod 755 \{\} \+
 	chmod 755 $@/VASSAL.exe
-	jlink --module-path $(JDKDIR)/windows-$(*)/jmods --no-header-files --no-man-pages --add-modules $(file < $(TMPDIR)/module_deps) --compress=2 --output $@/jre
 
 $(TMPDIR)/windows-noinst-$(VERSION)-build/VASSAL-$(VERSION): $(TMPDIR)/windows-64-$(VERSION)-build/VASSAL-$(VERSION) $(TMPDIR)/windows-noinst-$(VERSION)-build/VASSAL.exe
 	cp -a $< $@
 	mv $(TMPDIR)/windows-noinst-$(VERSION)-build/VASSAL.exe $@
 
-$(TMPDIR)/windows-%-$(VERSION)-build/install_files.inc: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)
+$(TMPDIR)/windows-%-$(VERSION)-build/install_files.inc: $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION) $(TMPDIR)/windows-%-$(VERSION)-build/VASSAL-$(VERSION)/jre/bin/java.exe
 	for i in `find $< -type d` ; do \
 		echo SetOutPath \"\$$INSTDIR\\`echo $$i | \
 			sed -e 's|$</\?||' -e 's/\//\\\/g'`\" ; \

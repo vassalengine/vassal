@@ -1,5 +1,34 @@
-3.8.3 - ???
+3.8.5 - ???
 
+* 15441: Upgraded asciidoctorj-pdf to 2.3.28
+* 15440: Upgraded exec-maven-plugin to 3.8.0
+* 15439: Upgraded checkstyle to 14.5.0
+* 15437: Updated bundled Java to 27.0.1.1+4 (Windows x86_64)
+* 15433: Upgraded jackson-annotations to 2.23
+* 15432: Upgraded jackson-core to 2.23.0
+* 15431: Upgraded jackson-databind to 2.23.0
+* 15430: Upgraded mockito-core to 5.25.0
+* 15407: Added script for building the projects cache
+* 15422: Check that jlink produced Windows executables of the intended types
+* 15395: Add UI to browse the Game Library and download from it
+
+3.8.4 - 29 November 2026
+
+* 15423: Ensure that jlink/lipo made a universal MacOS executable
+
+3.8.3 - 28 November 2026
+
+* 15404: Place an ADC2 setup stack by position when the grid cannot name it
+* 15403: Ensure a Game Piece Image Definitions manager exists during build
+* 15416: Resolve Asciidoctor warnings
+* 15412: Don't use deprecated CloseableHttpClient.execute method
+* 15411: Upgraded license-maven-plugin to 2.10.0
+* 15402: Don't report bugs for versions of VASL < 6.7.4
+* 15399: Add missing hashCode() to Parameter
+* 15398: Upgraded apache-maven to 3.10.2
+* 15397: Upgraded maven-artifact to 3.10.2
+* 15396: Upgraded logback-classic to 1.6.8
+* 15394: Report a class the module does not contain as bad module data
 * 15380: An unreadable piece definition should not prevent opening the module
 * 15379: Skip an empty slot when looking for an At-Start Stack's top piece
 * 15378: Don't crash the Editor search on a component with an unset field
@@ -9,6 +38,8 @@
 * 15375: Say which part of creating a component failed, and treat a bad
     attribute value as bad data
 * 15374: Expected response code for updateConnections is now 200, not 201
+* 15373: Updated bundled Java to 27.0.1.1+5 (Windows x86_64, aarch64; MacOS),
+    21.0.13.1+5 (Windows x86_32)
 * 15372: Ensure that HTTP POSTs are in UTF-8
 * 15371: Don't show empty Turn Window after cancelling from SetDialog
 * 15370: Take a Stack off the map before forgetting which map it was on
@@ -18,7 +49,6 @@
 * 15364: Do not let a zoom-to-fit on a boardless map set an infinite zoom
 * 15363: Quote a value ending with a backslash so it keeps its delimiter
 * 15362: Change the Module Manager's tree only on the Event Dispatch Thread
-* 15361: Tell .deb users to install with apt rather than dpkg
 * 15360: Encode subprocess arguments the ANSI code page cannot carry
 * 15353: Let preferences be saved when the file on disk is corrupt
 * 15351: Hand out a snapshot of a room's players, not a live view
@@ -27,6 +57,9 @@
 * 15344: Strip document-structure tags from chat messages
 * 15319: Fix InvalidPathException on non-ASCII filenames under a broken locale
 * 15312: Build the Module Manager window on request, not during class init
+* 15308: Work around an NPE when contstructing a file dialog on Windows
+* 15286: Don't open saves and logs written by newer major or minor versions,
+    via LaunchRequest
 
 3.8.2 - 17 November 2026 
 
