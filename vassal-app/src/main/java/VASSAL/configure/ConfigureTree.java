@@ -2906,11 +2906,10 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
         }
       }
       else {
-        // the root of an extension's tree is the extension, not the module, and has no parent
         final DefaultMutableTreeNode pNode = (DefaultMutableTreeNode) node.getParent();
-        final Configurable p = pNode == null ? null : (Configurable) pNode.getUserObject();
+        final Configurable p = (Configurable) pNode.getUserObject();
 
-        if (p != null && getConfigureName(p.getClass()).equals(CLASS_HELP_MENU)) {
+        if (getConfigureName(p.getClass()).equals(CLASS_HELP_MENU)) {
           // [Help Menu]
           // Menu is also the Name, so only catch here if not already caught as Name
 
