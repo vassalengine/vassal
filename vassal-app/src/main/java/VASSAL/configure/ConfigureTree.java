@@ -1184,17 +1184,16 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
 
       buildAsChildOf(newChild, (duplicate != null) ? duplicate.getBuildElement(Builder.createNewDocument()) : null, target);
 
-      // insert() converts the child to the type its parent takes, and it is the converted child which ends up in the tree
-      final Configurable child = convertChild(target, newChild);
-
-      if (child instanceof PieceSlot) {
-        ((PieceSlot) child).updateGpId(GameModule.getGameModule());
+      if (newChild instanceof PieceSlot) {
+        ((PieceSlot) newChild).updateGpId(GameModule.getGameModule());
       }
 
       final int finalIndex = (index < 0) ? getTreeNode(target).getChildCount() : checkMinimumIndex(getTreeNode(target), index);
 
-      if (child.getConfigurer() != null) {
-        if (insert(target, child, finalIndex)) {
+      if (newChild.getConfigurer() != null) {
+        // the parent may take a converted copy, and that is what is in the tree
+        final Configurable child = insertAndGet(target, newChild, finalIndex);
+        if (child != null) {
           if (duplicate != null) {
             updateGpIds(child);
           }
@@ -1236,8 +1235,8 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
         }
       }
       else {
-        insert(target, child, finalIndex);
-        if (duplicate != null) {
+        final Configurable child = insertAndGet(target, newChild, finalIndex);
+        if (child != null && duplicate != null) {
           updateGpIds(child);
         }
       }
@@ -1408,6 +1407,17 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
   }
 
   protected boolean insert(Configurable parent, Configurable child, int index) {
+    return insertAndGet(parent, child, index) != null;
+  }
+
+  /**
+   * Inserts a child into a parent, converting it first if the parent takes
+   * a different type; see {@link #convertChild}.
+   *
+   * @return the component now in the tree, which is not the one passed in
+   * if it was converted, or null if the insert failed
+   */
+  protected Configurable insertAndGet(Configurable parent, Configurable child, int index) {
     // Check if the child needs to be converted to a compatible type for this parent
     final Configurable theChild = convertChild(parent, child);
 
@@ -1426,7 +1436,7 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
         for (int j = index; j < i; ++j) {
           parent.add(oldContents[j]);
         }
-        return false;
+        return null;
       }
       moveToBack.add(oldContents[i]);
     }
@@ -1459,7 +1469,7 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
 
     notifyStateChanged(true);
     notifyUpdate(child);
-    return succeeded;
+    return succeeded ? theChild : null;
   }
 
   @Override
