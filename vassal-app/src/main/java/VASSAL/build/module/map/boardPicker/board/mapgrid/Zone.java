@@ -715,13 +715,39 @@ public class Zone extends AbstractConfigurable implements GridContainer, Mutable
       final String coords = PolygonEditor.polygonToString(poly).replace(';', ' ');
       final StringSelection stringSelection = new StringSelection(coords);
       final Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-      clipboard.setContents(stringSelection, null);
-      GameModule.getGameModule().warn(Resources.getString("Editor.Zone.copied", (poly == null) ? 0 : poly.npoints, coords));
+      if (setContents(clipboard, stringSelection)) {
+        GameModule.getGameModule().warn(Resources.getString("Editor.Zone.copied", (poly == null) ? 0 : poly.npoints, coords));
+      }
+    }
+
+    /**
+     * @return false if another program has the system clipboard open
+     */
+    static boolean setContents(Clipboard clipboard, Transferable contents) {
+      try {
+        clipboard.setContents(contents, null);
+        return true;
+      }
+      catch (IllegalStateException e) {
+        return false;
+      }
+    }
+
+    /**
+     * @return the contents of the clipboard, or null if it is empty or another program has it open
+     */
+    static Transferable getContents(Clipboard clipboard) {
+      try {
+        return clipboard.getContents(null);
+      }
+      catch (IllegalStateException e) {
+        return null;
+      }
     }
 
     private void pasteCoords() {
       final Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-      final Transferable t = clipboard.getContents(this);
+      final Transferable t = getContents(clipboard);
       if (t != null) {
         try {
           final String pasteShape = (String) t.getTransferData(DataFlavor.stringFlavor);
