@@ -55,7 +55,7 @@ public class PlayerWindow extends JFrame {
     return controlPanel;
   }
 
-  protected final JToolBar toolBar = new JToolBar();
+  protected final JToolBar toolBar;
   protected final JPanel controlPanel = new JPanel();
 
   public PlayerWindow() {
@@ -63,6 +63,16 @@ public class PlayerWindow extends JFrame {
     setLayout(new BorderLayout());
     setDefaultCloseOperation(EXIT_ON_CLOSE);
 
+    toolBar = new JToolBar() {
+        @Override
+        public void updateUI() {
+          // Override UI toolbar settings 
+          setLayout(new WrapLayout(WrapLayout.LEFT, 0, 0));
+          setAlignmentX(0.0f);
+          setFloatable(false);
+        }
+      };
+    
     ApplicationIcons.setFor(this);
 
     setupMenubarAndActions();
