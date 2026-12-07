@@ -595,6 +595,7 @@ public class PropertySheet extends Decorator implements TranslatablePiece {
         }
       });
       frame.pack();
+      SwingUtils.ensureOnScreen(frame);
     }
 
     // Name window and make it visible
