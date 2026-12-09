@@ -308,7 +308,7 @@ public abstract class RegularGridNumbering extends AbstractConfigurable implemen
   public static class F extends TranslatableStringEnum {
     @Override
     public String[] getValidValues(AutoConfigurable target) {
-      return new String[]{"Horizontal first", "Vertical first"}; //NON-NLS (really)
+      return new String[]{"H", "V"}; //NON-NLS (really)
     }
 
     @Override
@@ -323,7 +323,7 @@ public abstract class RegularGridNumbering extends AbstractConfigurable implemen
   public static class T extends TranslatableStringEnum {
     @Override
     public String[] getValidValues(AutoConfigurable target) {
-      return new String[]{"Numerical", "Alphabetic"}; //NON-NLS
+      return new String[]{"N", "A"}; //NON-NLS
     }
 
     @Override
