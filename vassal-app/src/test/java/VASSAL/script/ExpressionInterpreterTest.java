@@ -276,6 +276,55 @@ public class ExpressionInterpreterTest {
 
   }
 
+  /**
+   * Not every piece property is a String. "Moved" is stored as a Boolean once
+   * a piece without a Mark When Moved trait has moved, and a property can
+   * also hold an Integer. Counting or summing such a property used to cast it
+   * to String and fail with a ClassCastException.
+   */
+  @Test
+  public void countStackWithNonStringProperty() throws ExpressionException {
+    // A piece without the property looks it up in the module
+    try (MockedStatic<GameModule> staticGm = Mockito.mockStatic(GameModule.class)) {
+      final GameModule gm = mock(GameModule.class);
+      staticGm.when(GameModule::getGameModule).thenReturn(gm);
+
+      final Stack s = new Stack();
+
+      final BasicPiece moved = new BasicPiece();
+      moved.setProperty(Properties.MOVED, Boolean.TRUE);
+
+      final BasicPiece notMoved = new BasicPiece();
+
+      s.add(moved);
+      s.add(notMoved);
+
+      final ExpressionInterpreter interpreter = new ExpressionInterpreter("CountStack(\"" + Properties.MOVED + "\")");
+      assertThat(interpreter.evaluate(moved), is(equalTo("1")));
+    }
+  }
+
+  @Test
+  public void sumStackWithNonStringProperty() throws ExpressionException {
+    final Stack s = new Stack();
+
+    final BasicPiece bp1 = new BasicPiece();
+    bp1.setProperty(SUM_PROP, 24);
+
+    final BasicPiece bp2 = new BasicPiece();
+    bp2.setProperty(SUM_PROP, "18");
+
+    final BasicPiece bp3 = new BasicPiece();
+    bp3.setProperty(SUM_PROP, Boolean.TRUE);
+
+    s.add(bp1);
+    s.add(bp2);
+    s.add(bp3);
+
+    final ExpressionInterpreter interpreter = new ExpressionInterpreter("SumStack(\"" + SUM_PROP + "\")");
+    assertThat(interpreter.evaluate(bp1), is(equalTo("42")));
+  }
+
   @Test
   public void random() throws ExpressionException {
 
@@ -415,6 +464,12 @@ public class ExpressionInterpreterTest {
       interpreter = new ExpressionInterpreter("Sum(\"" + SUM_PROP + "\", \"" + MATCH_EXPR + "\", \"" + MAP_NAME_2 + "\")");
       result = interpreter.evaluate(bp1);
       assertThat("Sum properties on named map", result, is(equalTo("10")));
+
+      // Sum Test 3 - A property which is not a String is still summed
+      bp4.setProperty(SUM_PROP, 16);
+      interpreter = new ExpressionInterpreter("Sum(\"" + SUM_PROP + "\", \"" + MATCH_EXPR + "\")");
+      result = interpreter.evaluate(bp1);
+      assertThat("Sum a non-String property", result, is(equalTo("26")));
 
       // Count Test 1 - No map name, should select pieces 1, 3 & 4 across both maps.
       interpreter = new ExpressionInterpreter("Count(\"" + MATCH_EXPR + "\")");
