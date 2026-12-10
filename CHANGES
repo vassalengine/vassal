@@ -1,5 +1,6 @@
 3.8.5 - ???
 
+* 15452: Upgraded apache-maven to 3.10.3
 * 15450: Upgraded httpclient5 to 5.6.6
 * 15448: Upgraded icense-maven-plugin to 2.10.1
 * 15441: Upgraded asciidoctorj-pdf to 2.3.28
