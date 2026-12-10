@@ -97,4 +97,20 @@ public class NamedHotKeyConfigurerTest {
       }
     }
   }
+
+  @Test
+  public void decodeKeepsCommasInName() {
+    final NamedKeyStroke stroke = NamedKeyStroke.of("Attack, then Retreat"); // NON-NLS
+    final NamedKeyStroke decoded = NamedHotKeyConfigurer.decode(NamedHotKeyConfigurer.encode(stroke));
+    assertThat(decoded.getName(), is(equalTo("Attack, then Retreat"))); // NON-NLS
+    assertThat(decoded, is(equalTo(stroke)));
+  }
+
+  @Test
+  public void decodeKeepsTrailingCommaInName() {
+    final NamedKeyStroke stroke = NamedKeyStroke.of("Flip,"); // NON-NLS
+    final NamedKeyStroke decoded = NamedHotKeyConfigurer.decode(NamedHotKeyConfigurer.encode(stroke));
+    assertThat(decoded.getName(), is(equalTo("Flip,"))); // NON-NLS
+    assertThat(decoded, is(equalTo(stroke)));
+  }
 }
