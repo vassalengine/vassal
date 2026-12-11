@@ -10,6 +10,10 @@ Files: debian/*
 Copyright: 2024, Christian Holm Christensen <cholmcc@gmail.com>
 License: Apache-2.0
 
+Files: dist/linux/org.vassalengine.vassal.metainfo.xml
+Copyright: 2025 VASSAL developers
+License: MIT
+
 License: Apache-2.0
  On Debian systems, the full text of the Apache-2.0 license
  can be found in the file '/usr/share/common-licenses/Apache-2.0'
