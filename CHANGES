@@ -9,6 +9,8 @@
 * 15450: Upgraded httpclient5 to 5.6.6
 * 15449: Fix for setting Regular Grid Numbering combo box values
 * 15448: Upgraded icense-maven-plugin to 2.10.1
+* 15444: Stop at the end of a short build file when looking for its type
+* 15443: Don't crash the Editor search on a Global Property with no name
 * 15441: Upgraded asciidoctorj-pdf to 2.3.28
 * 15440: Upgraded exec-maven-plugin to 3.8.0
 * 15439: Upgraded checkstyle to 14.5.0
