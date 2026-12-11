@@ -82,6 +82,20 @@ public class SearchTargetNullFieldTest {
   }
 
   @Test
+  public void anUnnamedGlobalPropertyHasNoPropertiesBug14504() {
+    final GlobalProperty gp = new GlobalProperty();
+    gp.setAttribute(GlobalProperty.NAME, null);
+    assertThat(gp.getPropertyList(), is(List.of()));
+  }
+
+  @Test
+  public void aNamedGlobalPropertyStillOffersItsName() {
+    final GlobalProperty gp = new GlobalProperty();
+    gp.setAttribute(GlobalProperty.NAME, "Turn");
+    assertThat(gp.getPropertyList(), is(List.of("Turn")));
+  }
+
+  @Test
   public void aNamedGlobalTranslatableMessageStillOffersItsProperty() {
     final GlobalTranslatableMessage m = new GlobalTranslatableMessage();
     m.setAttribute(GlobalTranslatableMessage.NAME, "Greeting");
