@@ -23,7 +23,9 @@
         { "num": 15395, "desc": "Add UI to browse the Game Library and download from it" }
       ],
       "bug_fixes": [
-        { "num": 15449, "desc": "Fix for setting Regular Grid Numbering combo box values" }
+        { "num": 15449, "desc": "Fix for setting Regular Grid Numbering combo box values" },
+        { "num": 15444, "desc": "Stop at the end of a short build file when looking for its type" },
+        { "num": 15443, "desc": "Don't crash the Editor search on a Global Property with no name" }
       ],
       "improvements": [
         { "num": 15422, "desc": "Check that jlink produced Windows executables of the intended types" },
@@ -34,7 +36,6 @@
         { "num": 15451, "desc": "Upgraded maven-artifact to 3.10.3" },
         { "num": 15450, "desc": "Upgraded httpclient5 to 5.6.6" },
         { "num": 15448, "desc": "Upgraded icense-maven-plugin to 2.10.1" },
-        { "num": 15443, "desc": "Don't crash the Editor search on a Global Property with no name" },
         { "num": 15441, "desc": "Upgraded asciidoctorj-pdf to 2.3.28" },
         { "num": 15440, "desc": "Upgraded exec-maven-plugin to 3.8.0" },
         { "num": 15439, "desc": "Upgraded checkstyle to 14.5.0" },
