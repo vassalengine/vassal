@@ -2296,9 +2296,6 @@ public class GameModule extends AbstractConfigurable
     else if (DRAWING_MOUSEOVER_INDEX_PROPERTY.equals(key)) {
       return CounterDetailViewer.isDrawingMouseOver() ? "2" : "1";
     }
-    else if (GAME_FILENAME_PROPERTY.equals(key)) {
-      return gameFile;
-    }
     else if (UI_PIECE_COUNT.equals(key)) {
       return String.valueOf(getUiPieceCount());
     }
