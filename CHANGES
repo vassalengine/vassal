@@ -4,6 +4,8 @@
 
 3.8.5 - ???
 
+* 15456: Upgraded maven-surefire-plugin to 3.7.0
+* 15455: Remove duplicate check for GAME_FILENAME_PROPERTY
 * 15452: Upgraded apache-maven to 3.10.3
 * 15451: Upgraded maven-artifact to 3.10.3
 * 15450: Upgraded httpclient5 to 5.6.6

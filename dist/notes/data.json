@@ -41,10 +41,12 @@
         { "num": 15443, "desc": "Don't crash the Editor search on a Global Property with no name" }
       ],
       "improvements": [
+        { "num": 15455, "desc": "Remove duplicate check for GAME_FILENAME_PROPERTY" },
         { "num": 15422, "desc": "Check that jlink produced Windows executables of the intended types" },
         { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
+        { "num": 15456, "desc": "Upgraded maven-surefire-plugin to 3.7.0" },
         { "num": 15452, "desc": "Upgraded apache-maven to 3.10" },
         { "num": 15451, "desc": "Upgraded maven-artifact to 3.10.3" },
         { "num": 15450, "desc": "Upgraded httpclient5 to 5.6.6" },
