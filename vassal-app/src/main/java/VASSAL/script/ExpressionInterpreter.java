@@ -1623,7 +1623,7 @@ public class ExpressionInterpreter extends AbstractInterpreter implements Loopab
     }
     else {
       for (final GamePiece piece : pieces) {
-        if (!StringUtils.isEmpty((String) piece.getProperty(propertyName))) {
+        if (hasValue(piece, propertyName)) {
           if (filter == null || filter.accept(piece)) {
             ++count;
           }
@@ -1635,7 +1635,7 @@ public class ExpressionInterpreter extends AbstractInterpreter implements Loopab
   }
 
   private int countOf(GamePiece piece, String propertyName, PieceFilter filter) {
-    if (propertyName == null || propertyName.isEmpty() || !StringUtils.isEmpty((String) piece.getProperty(propertyName))) {
+    if (propertyName == null || propertyName.isEmpty() || hasValue(piece, propertyName)) {
       if (filter == null || filter.accept(piece)) {
         return 1;
       }
@@ -1643,11 +1643,21 @@ public class ExpressionInterpreter extends AbstractInterpreter implements Loopab
     return 0;
   }
 
+  /**
+   * A property value need not be a String: "Moved", for one, is a Boolean.
+   *
+   * @return true if the piece has a non-blank value for the property
+   */
+  private static boolean hasValue(GamePiece piece, String propertyName) {
+    final Object value = piece.getProperty(propertyName);
+    return value != null && !value.toString().isEmpty();
+  }
+
   private int sumOf(Iterable<GamePiece> pieces, String propertyName, PieceFilter filter) {
     int total = 0;
     if (propertyName != null && !propertyName.isEmpty()) {
       for (final GamePiece piece : pieces) {
-        final int val = intPropValue(StringUtils.defaultString((String) piece.getProperty(propertyName)));
+        final int val = intPropValue(piece.getProperty(propertyName));
         if (val != 0 && (filter == null || filter.accept(piece))) {
           total += val;
         }
@@ -1658,7 +1668,7 @@ public class ExpressionInterpreter extends AbstractInterpreter implements Loopab
 
   private int sumOf(GamePiece piece, String propertyName, PieceFilter filter) {
     if (propertyName != null && !propertyName.isEmpty()) {
-      final int val = intPropValue(StringUtils.defaultString((String) piece.getProperty(propertyName)));
+      final int val = intPropValue(piece.getProperty(propertyName));
       if (val != 0 && (filter == null || filter.accept(piece))) {
         return val;
       }
@@ -1797,12 +1807,7 @@ public class ExpressionInterpreter extends AbstractInterpreter implements Loopab
 
   private int getIntPropertyValue(GamePiece piece, PieceFilter filter, String propertyName) {
     if (filter == null || filter.accept(piece)) {
-      try {
-        return Integer.parseInt((String) piece.getProperty(propertyName));
-      }
-      catch (Exception ignored) {
-
-      }
+      return intPropValue(piece.getProperty(propertyName));
     }
     return 0;
   }
