@@ -1,6 +1,7 @@
 3.8.5 - ???
 
 * 15460: Upgraded jackson-core to 2.23.1
+* 15459: Upgraded jackson-databind to 2.23.1
 * 15458: Upgraded xz to 1.13
 * 15457: Upgraded httpclient5 to 5.7
 * 15456: Upgraded maven-surefire-plugin to 3.7.0
@@ -9,7 +10,7 @@
 * 15451: Upgraded maven-artifact to 3.10.3
 * 15450: Upgraded httpclient5 to 5.6.6
 * 15449: Fix for setting Regular Grid Numbering combo box values
-* 15448: Upgraded icense-maven-plugin to 2.10.1
+* 15448: Upgraded license-maven-plugin to 2.10.1
 * 15444: Stop at the end of a short build file when looking for its type
 * 15443: Don't crash the Editor search on a Global Property with no name
 * 15441: Upgraded asciidoctorj-pdf to 2.3.28
@@ -17,7 +18,6 @@
 * 15439: Upgraded checkstyle to 14.5.0
 * 15437: Updated bundled Java to 27.0.1.1+4 (Windows x86_64)
 * 15433: Upgraded jackson-annotations to 2.23
-* 15431: Upgraded jackson-databind to 2.23.0
 * 15430: Upgraded mockito-core to 5.25.0
 * 15407: Added script for building the projects cache
 * 15422: Check that jlink produced Windows executables of the intended types
