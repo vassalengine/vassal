@@ -33,6 +33,8 @@
         { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
+        { "num": 15458, "desc": "Upgraded xz to 1.13" },
+        { "num": 15457, "desc": "Upgraded httpclient5 to 5.7" },
         { "num": 15456, "desc": "Upgraded maven-surefire-plugin to 3.7.0" },
         { "num": 15452, "desc": "Upgraded apache-maven to 3.10" },
         { "num": 15451, "desc": "Upgraded maven-artifact to 3.10.3" },
