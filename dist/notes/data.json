@@ -33,6 +33,7 @@
         { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
+        { "num": 15460, "desc": "Upgraded jackson-core to 2.23.1" },
         { "num": 15458, "desc": "Upgraded xz to 1.13" },
         { "num": 15457, "desc": "Upgraded httpclient5 to 5.7" },
         { "num": 15456, "desc": "Upgraded maven-surefire-plugin to 3.7.0" },
@@ -45,7 +46,6 @@
         { "num": 15439, "desc": "Upgraded checkstyle to 14.5.0" },
         { "num": 15437, "desc": "Updated bundled Java to 27.0.1.1+4 (Windows x86_64)" },
         { "num": 15433, "desc": "Upgraded jackson-annotations to 2.23" },
-        { "num": 15432, "desc": "Upgraded jackson-core to 2.23.0" },
         { "num": 15431, "desc": "Upgraded jackson-databind to 2.23.0" },
         { "num": 15430, "desc": "Upgraded mockito-core to 5.25.0" }
       ]

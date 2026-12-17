@@ -1,5 +1,6 @@
 3.8.5 - ???
 
+* 15460: Upgraded jackson-core to 2.23.1
 * 15458: Upgraded xz to 1.13
 * 15457: Upgraded httpclient5 to 5.7
 * 15456: Upgraded maven-surefire-plugin to 3.7.0
@@ -16,7 +17,6 @@
 * 15439: Upgraded checkstyle to 14.5.0
 * 15437: Updated bundled Java to 27.0.1.1+4 (Windows x86_64)
 * 15433: Upgraded jackson-annotations to 2.23
-* 15432: Upgraded jackson-core to 2.23.0
 * 15431: Upgraded jackson-databind to 2.23.0
 * 15430: Upgraded mockito-core to 5.25.0
 * 15407: Added script for building the projects cache
