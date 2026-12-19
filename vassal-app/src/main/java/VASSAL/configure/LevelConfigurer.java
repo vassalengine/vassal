@@ -28,7 +28,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 /**
- * The {@link Configurer} for {@link #ZOOM_LEVELS} and {@link #ZOOM_START}.
+ * The {@link Configurer} for {@link VASSAL.build.module.map.Zoomer#ZOOM_LEVELS} and {@link VASSAL.build.module.map.Zoomer#ZOOM_START}.
  *
  * @author Joel Uckelman
  * @since 3.1.0
@@ -252,7 +252,7 @@ public class LevelConfigurer extends Configurer {
   }
 
   /**
-   * A {@link ListModel} built on the {@link State}.
+   * A {@link javax.swing.ListModel} built on the {@link VASSAL.build.module.map.Zoomer#state}.
    */
   protected class LevelModel extends AbstractListModel<String> {
     private static final long serialVersionUID = 1L;

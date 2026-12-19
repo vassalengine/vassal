@@ -512,7 +512,7 @@ public class Chart extends Widget {
    * <code>
    * FILE
    * </code>
-   *  for the name of the image in the {@link DataArchive}
+   *  for the name of the image in the {@link VASSAL.tools.DataArchive}
    * <code>
    * ZOOM_START
    * </code>
