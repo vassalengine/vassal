@@ -4,6 +4,8 @@
 
 3.8.5 - ???
 
+* 14562: Resolve PMD warnings
+* 14561: Cleanup Javadoc warnings
 * 15460: Upgraded jackson-core to 2.23.1
 * 15459: Upgraded jackson-databind to 2.23.1
 * 15458: Upgraded xz to 1.13

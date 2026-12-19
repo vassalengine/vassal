@@ -277,7 +277,7 @@ public class GameLibrary {
    * considered newer than that date.
    *
    * @param ret Map to fill slug to project mapping into
-   * @retun The latest date seen in the cache 
+   * @return The latest date seen in the cache
    */
   public Date readCachedProjects(Map<String, Project> ret)
     throws IOException, ParseException {
@@ -333,7 +333,7 @@ public class GameLibrary {
    *
    * @param input Stream
    * @param ret Map to fill slug to project mapping into
-   * @retun The latest date seen in the cache 
+   * @return The latest date seen in the cache
    */
   public Date readCachedProjects(InputStream          input,
                                  Map<String, Project> ret)

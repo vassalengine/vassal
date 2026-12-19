@@ -327,6 +327,7 @@
                 <failOnViolation>true</failOnViolation>
                 <printFailingErrors>true</printFailingErrors>
                 <analysisCache>true</analysisCache>
+                <linkXRef>false</linkXRef>
                 <rulesets>
                     <ruleset>src/test/resources/pmd.xml</ruleset>
                 </rulesets>
