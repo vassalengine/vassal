@@ -371,6 +371,12 @@ public class NotesWindow extends AbstractToolbarItem
       scenarioNotes.setValue(""); //$NON-NLS-1$
       publicNotes.setValue(""); //$NON-NLS-1$
     }
+    // The Notes window may be open while one game closes and the next opens. Take a fresh copy
+    // of the notes now, or its Cancel button (and closing the window) would put back the notes
+    // from the game that was open when the window was opened. The private and secret notes
+    // controllers do the same in their own setup().
+    lastSavedScenarioNotes = (String) scenarioNotes.getValue();
+    lastSavedPublicNotes = (String) publicNotes.getValue();
   }
 
   @Override

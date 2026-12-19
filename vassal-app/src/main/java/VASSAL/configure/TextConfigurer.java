@@ -190,7 +190,9 @@ public class TextConfigurer extends Configurer implements ConfigurerFactory {
 
   private void executeUpdate() {
     noUpdate = true;
-    setValue((Object) updatedValue);
+    // Take the text as it is now, not as it was when the update was queued: setValue() may have
+    // replaced it in the meantime (e.g. the Notes window being reloaded with another game's notes)
+    setValue((Object) (textArea != null ? textArea.getText() : updatedValue));
     lastUpdate = System.currentTimeMillis();
     updateQueued = false;
     noUpdate = false;
