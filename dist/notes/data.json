@@ -33,6 +33,8 @@
         { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
+        { "num": 14562, "desc": "Resolve PMD warnings" },
+        { "num": 14561, "desc": "Cleanup Javadoc warnings" },
         { "num": 15460, "desc": "Upgraded jackson-core to 2.23.1" },
         { "num": 15459, "desc": "Upgraded jackson-databind to 2.23.1" },
         { "num": 15458, "desc": "Upgraded xz to 1.13" },
