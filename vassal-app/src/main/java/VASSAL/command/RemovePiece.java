@@ -68,6 +68,11 @@ public class RemovePiece extends Command {
     if (m != null) {
       r = parent == null ?  m.boundingBoxOf(target) : m.boundingBoxOf(parent);
 
+      // Remove the piece from the map before any Stack is emptied below. On a map with
+      // Game Piece Layers the layer of an empty Stack can't be found, so removing it
+      // afterwards misses and leaves it in the map's piece list with a null map.
+      m.removePiece(target);
+
       // Pieces still in a Stack being removed (e.g. undoing the creation of a Stack around a
       // piece that was not in one) stay on the map, rather than being lost along with the Stack
       if (target instanceof Stack && !(target instanceof Deck)) {
@@ -78,7 +83,6 @@ public class RemovePiece extends Command {
         }
       }
 
-      m.removePiece(target);
       target.setMap(null);
     }
 

@@ -1,0 +1,174 @@
+package VASSAL.build.module.map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import VASSAL.build.GameModule;
+import VASSAL.build.module.GameState;
+import VASSAL.build.module.GlobalOptions;
+import VASSAL.build.module.Map;
+import VASSAL.build.module.index.IndexManager;
+import VASSAL.command.Command;
+import VASSAL.command.RemovePiece;
+import VASSAL.counters.BasicPiece;
+import VASSAL.counters.GamePiece;
+import VASSAL.counters.Stack;
+import VASSAL.preferences.Prefs;
+
+import java.awt.Point;
+import java.util.Arrays;
+import java.util.HashMap;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
+
+/**
+ * Removing a Stack from a map with Game Piece Layers must take it off the map,
+ * even though its pieces are put back on the map first.
+ */
+public class LayeredStackRemoveTest {
+
+  private static final String LAYER_PROPERTY = "MapLayer"; // NON-NLS
+  private static final String LAND = "Land"; // NON-NLS
+
+  private static class TestMap extends Map {
+    void register() {
+      idMgr.add(this);
+    }
+
+    void unregister() {
+      idMgr.remove(this);
+    }
+  }
+
+  private static class LayeredPiece extends BasicPiece {
+    @Override
+    public Object getProperty(Object key) {
+      return LAYER_PROPERTY.equals(key) ? LAND : super.getProperty(key);
+    }
+  }
+
+  private MockedStatic<GameModule> staticGm;
+  private MockedStatic<GlobalOptions> staticGo;
+  private TestMap map;
+  private final java.util.Map<String, GamePiece> pieces = new HashMap<>();
+  private int nextId = 0;
+
+  @BeforeEach
+  public void setUp() {
+    staticGo = Mockito.mockStatic(GlobalOptions.class);
+    staticGo.when(GlobalOptions::getInstance).thenReturn(mock(GlobalOptions.class));
+
+    final GameState gs = mock(GameState.class);
+    when(gs.getPieceForId(any())).thenAnswer(i -> i.getArgument(0) == null ? null : pieces.get((String) i.getArgument(0)));
+    doAnswer(i -> {
+      final GamePiece p = i.getArgument(0);
+      if (p.getId() == null) {
+        p.setId("new" + nextId++); // NON-NLS
+      }
+      pieces.put(p.getId(), p);
+      return null;
+    }).when(gs).addPiece(any(GamePiece.class));
+    doAnswer(i -> {
+      pieces.remove(((GamePiece) i.getArgument(0)).getId());
+      return null;
+    }).when(gs).removePiece(any(GamePiece.class));
+    doAnswer(i -> {
+      pieces.remove((String) i.getArgument(0));
+      return null;
+    }).when(gs).removePiece(anyString());
+
+    final GameModule gm = mock(GameModule.class);
+    when(gm.getGameState()).thenReturn(gs);
+    when(gm.getIndexManager()).thenReturn(mock(IndexManager.class));
+    final Prefs prefs = mock(Prefs.class);
+    when(prefs.getValue(anyString())).thenReturn(1);
+    when(gm.getPrefs()).thenReturn(prefs);
+    staticGm = Mockito.mockStatic(GameModule.class);
+    staticGm.when(GameModule::getGameModule).thenReturn(gm);
+
+    map = new TestMap();
+    map.register();
+    new StackMetrics().addTo(map);
+    final LayeredPieceCollection layers = new LayeredPieceCollection();
+    layers.setAttribute(LayeredPieceCollection.PROPERTY_NAME, LAYER_PROPERTY);
+    layers.setAttribute(LayeredPieceCollection.LAYER_ORDER, LAND + ",Top"); // NON-NLS
+    layers.addTo(map);
+  }
+
+  @AfterEach
+  public void tearDown() {
+    map.unregister();
+    staticGm.close();
+    staticGo.close();
+  }
+
+  private LayeredPiece newPiece(String id, Point pos) {
+    final LayeredPiece p = new LayeredPiece();
+    p.setId(id);
+    p.setPosition(pos);
+    pieces.put(id, p);
+    return p;
+  }
+
+  private Stack newStack(String id, Point pos, GamePiece... contents) {
+    final Stack s = new Stack();
+    s.setId(id);
+    pieces.put(id, s);
+    s.setPosition(pos);
+    for (final GamePiece p : contents) {
+      s.add(p);
+    }
+    map.addPiece(s);
+    return s;
+  }
+
+  private void assertNoMaplessPiecesOnMap() {
+    for (final GamePiece p : map.getAllPieces()) {
+      assertSame(map, p.getMap(), "piece " + p.getId() + " is in the map's list but has no map"); // NON-NLS
+    }
+  }
+
+  @Test
+  public void removingStackTakesItOffLayeredMap() {
+    final Point pos = new Point(100, 200);
+    final LayeredPiece piece = newPiece("piece", pos); // NON-NLS
+    final Stack stack = newStack("stack", pos, piece); // NON-NLS
+
+    new RemovePiece(stack).execute();
+
+    assertFalse(Arrays.asList(map.getAllPieces()).contains(stack), "removed Stack is still on the map");
+    assertSame(map, piece.getMap());
+    assertNoMaplessPiecesOnMap();
+  }
+
+  @Test
+  public void undoMoveToEmptyHexLeavesNoMaplessStack() {
+    final Point originPos = new Point(100, 200);
+    final LayeredPiece moving = newPiece("moving", originPos); // NON-NLS
+    newStack("origin", originPos, moving); // NON-NLS
+
+    final Command move = map.placeOrMerge(moving, new Point(200, 200));
+    move.getUndoCommand().execute();
+    assertNoMaplessPiecesOnMap();
+
+    // Moving there again must put the piece in a Stack that is on the map
+    map.placeOrMerge(moving, new Point(200, 200));
+    assertSame(map, moving.getMap());
+    final Stack parent = moving.getParent();
+    assertSame(map, parent.getMap(), "piece was put in a Stack with no map");
+    assertTrue(Arrays.asList(map.getAllPieces()).contains(parent));
+    assertEquals(new Point(200, 200), moving.getPosition());
+    assertNoMaplessPiecesOnMap();
+  }
+}
