@@ -153,6 +153,21 @@ public class LayeredStackRemoveTest {
   }
 
   @Test
+  public void removingEmptiedStackTakesItOffLayeredMap() {
+    // Undoing back through a replayed log can remove a Stack whose pieces have already left it
+    final Point pos = new Point(100, 200);
+    final LayeredPiece piece = newPiece("piece", pos); // NON-NLS
+    final Stack stack = newStack("stack", pos, piece); // NON-NLS
+    stack.remove(piece);
+    map.addPiece(piece);
+
+    new RemovePiece(stack).execute();
+
+    assertFalse(Arrays.asList(map.getAllPieces()).contains(stack), "removed empty Stack is still on the map");
+    assertNoMaplessPiecesOnMap();
+  }
+
+  @Test
   public void undoMoveToEmptyHexLeavesNoMaplessStack() {
     final Point originPos = new Point(100, 200);
     final LayeredPiece moving = newPiece("moving", originPos); // NON-NLS
