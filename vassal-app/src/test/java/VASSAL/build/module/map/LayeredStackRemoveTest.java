@@ -168,6 +168,30 @@ public class LayeredStackRemoveTest {
   }
 
   @Test
+  public void emptiedStackKeepsItsLayer() {
+    final Point pos = new Point(100, 200);
+    final LayeredPiece piece = newPiece("piece", pos); // NON-NLS
+    // A Stack on a map binds to the layer of its first piece, as one loaded from a save does
+    final Stack stack = newStack("stack", pos); // NON-NLS
+    stack.add(piece);
+    final CompoundPieceCollection layers = (CompoundPieceCollection) map.getPieceCollection();
+    final int layer = layers.getLayerForPiece(piece);
+    assertEquals(layer, stack.getLayer());
+    stack.remove(piece);
+    map.addPiece(piece);
+
+    assertEquals(layer, layers.getLayerForPiece(stack), "emptied Stack moved to another layer");
+
+    // Putting it back after its removal is undone must not list it twice
+    final Command remove = new RemovePiece(stack);
+    remove.execute();
+    remove.getUndoCommand().execute();
+    map.addPiece(stack);
+    assertEquals(1, Arrays.stream(map.getAllPieces()).filter(p -> p == stack).count(), "Stack is listed more than once");
+    assertTrue(map.indexOf(stack) >= 0);
+  }
+
+  @Test
   public void undoMoveToEmptyHexLeavesNoMaplessStack() {
     final Point originPos = new Point(100, 200);
     final LayeredPiece moving = newPiece("moving", originPos); // NON-NLS
