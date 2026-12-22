@@ -19,6 +19,9 @@ import VASSAL.counters.PieceVisitorDispatcher;
 import VASSAL.counters.Properties;
 import VASSAL.counters.Stack;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /*
  *
  * Copyright (c) 2003 by Rodney Kinney
@@ -46,6 +49,8 @@ import VASSAL.counters.Stack;
  * stack has been deleted.  This Command will recover more gracefully.
  */
 public class MovePiece extends Command {
+  private static final Logger log = LoggerFactory.getLogger(MovePiece.class);
+
   private final String id;
   private final String newMapId;
   private final String oldMapId;
@@ -155,9 +160,16 @@ public class MovePiece extends Command {
         if (s.isEmpty()
             && s.getId() != null
             && s.getLayer() == layer
-            && s.getPosition().equals(pos)
-            && (found == null || s.getId().compareTo(found.getId()) < 0)) {
-          found = s;
+            && s.getPosition().equals(pos)) {
+          // A Stack that has lost its map but is still in the map's collection must not be
+          // reused, or pieces put in it are drawn but saved with no map. Nothing should leave
+          // one behind, so log it to help find what did.
+          if (s.getMap() != map) {
+            log.warn("Skipping empty Stack {} at {} in {}: it has no map", s.getId(), pos, map.getMapName()); //NON-NLS
+          }
+          else if (found == null || s.getId().compareTo(found.getId()) < 0) {
+            found = s;
+          }
         }
       }
     }
