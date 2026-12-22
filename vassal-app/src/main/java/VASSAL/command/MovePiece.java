@@ -152,7 +152,10 @@ public class MovePiece extends Command {
     for (final GamePiece p : map.getAllPieces()) {
       if (p instanceof Stack && !(p instanceof Deck)) {
         final Stack s = (Stack) p;
+        // A Stack that has lost its map but is still in the map's collection must not be
+        // reused, or pieces put in it are drawn but saved with no map
         if (s.isEmpty()
+            && s.getMap() == map
             && s.getId() != null
             && s.getLayer() == layer
             && s.getPosition().equals(pos)

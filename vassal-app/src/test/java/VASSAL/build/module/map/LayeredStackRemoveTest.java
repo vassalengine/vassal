@@ -171,4 +171,31 @@ public class LayeredStackRemoveTest {
     assertEquals(new Point(200, 200), moving.getPosition());
     assertNoMaplessPiecesOnMap();
   }
+
+  @Test
+  public void moveIgnoresEmptyStackThatHasLostItsMap() {
+    final Point originPos = new Point(100, 200);
+    final LayeredPiece moving = newPiece("moving", originPos); // NON-NLS
+    final Stack origin = newStack("origin", originPos, moving); // NON-NLS
+
+    // An empty Stack still in the map's collection but with no map of its own
+    final Point destPos = new Point(200, 200);
+    final Stack broken = new Stack();
+    broken.setId("0"); // NON-NLS
+    pieces.put(broken.getId(), broken);
+    broken.setPosition(destPos);
+    map.addPiece(broken);
+    final LayeredPiece other = newPiece("other", destPos); // NON-NLS
+    broken.add(other); // binds the Stack to the pieces' layer
+    broken.remove(other);
+    broken.setMap(null);
+
+    // A move out of the origin Stack into the broken Stack's position
+    new VASSAL.command.MovePiece(moving.getId(), map.getIdentifier(), destPos, null,
+      map.getIdentifier(), originPos, null, null).execute();
+
+    assertTrue(broken.isEmpty(), "piece was put in a Stack with no map");
+    assertSame(map, moving.getMap());
+    assertTrue(origin.isEmpty());
+  }
 }
