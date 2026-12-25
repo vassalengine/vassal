@@ -442,10 +442,13 @@ public class GameState implements CommandEncoder {
 
   /**
    * Applies all of the Startup Global Key Commands in order, and then blocks undo past this point if any were applied.
+   * A side change can't be undone, so undo is always blocked past one, even when there was nothing to apply.
+   * @param playerChange true if a player has just changed sides, false if a game is starting
    */
   public void doStartupGlobalKeyCommands(boolean playerChange) {
-    if (applyStartupGlobalKeyCommands(GameModule.getGameModule(), playerChange)) {
-      // This "finished" command blocks undoing past Startup Global Key Commands
+    final boolean applied = applyStartupGlobalKeyCommands(GameModule.getGameModule(), playerChange);
+    if (applied || playerChange) {
+      // This "finished" command blocks undoing past Startup Global Key Commands and side changes
       final FinishedStartupGlobalKeyCommands finished = new FinishedStartupGlobalKeyCommands();
       finished.execute();
       GameModule.getGameModule().sendAndLog(finished);
