@@ -38,9 +38,13 @@ import java.io.RandomAccessFile;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -72,6 +76,9 @@ public class Prefs implements Closeable {
   public static final String OVERRIDE_DEFAULT_FONT_SIZE = "overrideDefaultFontSize"; //NON-NLS
 
   public static final String TRANSLATABLE_SUPPORT = "translatableSupport"; //NON-NLS
+
+  private static final int MOVE_ATTEMPTS = 20;
+  private static final long MOVE_RETRY_MILLIS = 50;
 
   private static Prefs globalPrefs; // A Global Preferences object
 
@@ -181,9 +188,11 @@ public class Prefs implements Closeable {
 
   protected synchronized void read() {
     // We're not going to write, but you can't lock a non-writable FileChannel
-    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+    try (FileChannel lockChannel = openLockFile();
+         FileLock processLock = lockChannel.lock(); // NOPMD
+         RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
       final FileChannel ch = raf.getChannel();
-      try (FileLock lock = ch.lock()) { // NOPMD
+      try (FileLock lock = ch.lock(0, Long.MAX_VALUE, true)) { // NOPMD
         final InputStream in = new BufferedInputStream(Channels.newInputStream(ch));
         storedValues.clear();
         try {
@@ -210,9 +219,7 @@ public class Prefs implements Closeable {
    * file nobody could parse is not simply discarded. It may hold settings the user would like
    * back, and it is the only evidence of what went wrong.
    *
-   * <p>The copy is taken through the channel {@link #save} already holds rather than by opening
-   * the file a second time: save() holds an exclusive {@link FileLock} over it, and on Windows
-   * that would block the second handle from reading it.
+   * <p>The copy is taken through the channel {@link #save} already has open on the file.
    *
    * <p>Best effort. Failing to keep the copy must not fail the save, which is the part that gets
    * the user working again.
@@ -247,41 +254,105 @@ public class Prefs implements Closeable {
     // FileChannel.lock() protects against other processes, but throws when
     // this process already has the lock, which is why this method must be
     // synchronized.
-    try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
-      final FileChannel ch = raf.getChannel();
-      try (FileLock lock = ch.lock()) { // NOPMD
-        // read the old key-value pairs
-        final InputStream in = new BufferedInputStream(Channels.newInputStream(ch));
-        try {
-          storedValues.load(in);
-        }
-        catch (IllegalArgumentException e) {
-          // The file on disk is not a properties file, so there is nothing to merge with --- but
-          // refusing to save would leave the user unable to change any preference for as long as
-          // the bad file sat there, which is worse than losing whatever was in it. Keep a copy of
-          // it and write the values we do have, replacing it with a readable file.
-          logger.warn("Corrupted prefs file {}: rewriting it", file, e); //NON-NLS
-          keepCorrupted(ch);
-          storedValues.clear();
-        }
-
-        // merge in the current key-value pairs
-        for (final Configurer c : options.values()) {
-          final String val = c.getValueString();
-          if (val != null) {
-            storedValues.put(c.getKey(), val);
+    try (FileChannel lockChannel = openLockFile();
+         FileLock processLock = lockChannel.lock()) { // NOPMD
+      try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
+        final FileChannel ch = raf.getChannel();
+        // Older versions of VASSAL lock the preferences file itself. A shared lock keeps them
+        // from writing to it, without stopping ReadOnlyPrefs from reading it on Windows.
+        try (FileLock lock = ch.lock(0, Long.MAX_VALUE, true)) { // NOPMD
+          // read the old key-value pairs
+          final InputStream in = new BufferedInputStream(Channels.newInputStream(ch));
+          try {
+            storedValues.load(in);
+          }
+          catch (IllegalArgumentException e) {
+            // The file on disk is not a properties file, so there is nothing to merge with --- but
+            // refusing to save would leave the user unable to change any preference for as long as
+            // the bad file sat there, which is worse than losing whatever was in it. Keep a copy of
+            // it and write the values we do have, replacing it with a readable file.
+            logger.warn("Corrupted prefs file {}: rewriting it", file, e); //NON-NLS
+            keepCorrupted(ch);
+            storedValues.clear();
           }
         }
+      }
+      // the file must be closed by now: Windows will not replace an open file
 
-        // write back the key-value pairs
-        ch.truncate(0);
-        ch.position(0);
+      // merge in the current key-value pairs
+      for (final Configurer c : options.values()) {
+        final String val = c.getValueString();
+        if (val != null) {
+          storedValues.put(c.getKey(), val);
+        }
+      }
+
+      // write back the key-value pairs
+      replaceFile();
+    }
+    // channels and streams closed, locks released
+  }
+
+  /**
+   * Opens the file which is locked while the preferences are read or written. The preferences
+   * file cannot be used for this, as {@link #save} replaces it.
+   */
+  private FileChannel openLockFile() throws IOException {
+    return FileChannel.open(
+      file.toPath().resolveSibling(file.getName() + ".lock"), //NON-NLS
+      StandardOpenOption.CREATE, StandardOpenOption.WRITE
+    );
+  }
+
+  /**
+   * Writes the stored values to a temporary file and then moves that over the preferences file,
+   * so that losing power part way through leaves the old preferences intact.
+   */
+  private void replaceFile() throws IOException {
+    // replace what a symbolic link points to, not the link
+    final Path path = file.toPath();
+    final Path target = Files.isSymbolicLink(path) ? path.toRealPath() : path;
+    final Path tmp = target.resolveSibling(target.getFileName() + ".tmp"); //NON-NLS
+
+    try {
+      try (FileChannel ch = FileChannel.open(tmp, StandardOpenOption.CREATE,
+             StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
         final OutputStream out = new BufferedOutputStream(Channels.newOutputStream(ch));
         storedValues.store(out, null);
         out.flush();
+        ch.force(true);
+      }
+      move(tmp, target);
+    }
+    finally {
+      Files.deleteIfExists(tmp);
+    }
+  }
+
+  private static void move(Path from, Path to) throws IOException {
+    for (int attempt = 1;; ++attempt) {
+      try {
+        Files.move(from, to, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        return;
+      }
+      catch (AtomicMoveNotSupportedException e) {
+        Files.move(from, to, StandardCopyOption.REPLACE_EXISTING);
+        return;
+      }
+      catch (FileSystemException e) {
+        // Windows refuses to replace a file while anything (e.g., a virus scanner) has it open
+        if (attempt >= MOVE_ATTEMPTS) {
+          throw e;
+        }
+        try {
+          Thread.sleep(MOVE_RETRY_MILLIS);
+        }
+        catch (InterruptedException ie) {
+          Thread.currentThread().interrupt();
+          throw e;
+        }
       }
     }
-    // channel and streams closed, lock released
   }
 
   /** Save these preferences and write to disk. */
