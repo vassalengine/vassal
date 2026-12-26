@@ -38,6 +38,7 @@ import VASSAL.configure.DirectoryConfigurer;
 import VASSAL.configure.StringArrayConfigurer;
 import VASSAL.counters.Deck;
 import VASSAL.counters.GamePiece;
+import VASSAL.counters.KeyBuffer;
 import VASSAL.counters.Stack;
 import VASSAL.i18n.Resources;
 import VASSAL.launch.ModuleManagerUpdateHelper;
@@ -515,6 +516,9 @@ public class GameState implements CommandEncoder {
     if (!gameStarting) {
       pieces.clear();
       attachmentManager.clearAll();
+      // Deselect everything: the selected pieces belong to the game that is closing, and a key
+      // command or menu shortcut would otherwise still reach them once the next game is open.
+      KeyBuffer.getBuffer().clear();
     }
 
     newGame.setEnabled(!gameStarting);

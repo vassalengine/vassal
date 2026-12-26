@@ -113,6 +113,8 @@ public class PrivateNotesController implements GameComponent, CommandEncoder, Se
       notes.clear();
       text.setValue(""); //$NON-NLS-1$
     }
+    // Forget the copy the Notes window took when it was opened: it belongs to the previous game
+    captureState();
   }
 
   public Command save() {
