@@ -6,41 +6,42 @@
 
 set -e
 
-# --- Ensure a locale which can read non-ASCII filenames -------------
-# The JVM decodes filenames with the charset named by sun.jnu.encoding,
-# which it derives from the C library locale at startup and which cannot
-# be changed afterwards with -D. If that locale is unusable -- unset, C /
-# POSIX, or naming locale data which is not installed -- the charset is
-# ASCII and every path holding a non-ASCII character throws
-# InvalidPathException, which is enough to break simply listing a home
-# directory (vassalengine/vassal#15314).
-#
-# This has to come before the version check below, which is itself a JVM
-# launch: an install directory holding a non-ASCII character would not be
-# found on the classpath either.
-#
-# Only ASCII is repaired. A locale which is merely not UTF-8 is left
-# alone, since a legacy single-byte system round-trips its own filenames
-# perfectly well and overriding it would be the regression rather than
-# the fix. dist/linux/VASSAL.sh carries the same block and the reasoning
-# behind it in full. Set VASSAL_NO_LOCALE_FIX=1 to skip this.
-locale_handles_non_ascii() {
-  # the locale must load as a whole ...
-  [ -z "$(locale 2>&1 >/dev/null)" ] || return 1
-  # ... and must not be ASCII, which cannot represent non-ASCII filenames
-  case "$(locale charmap 2>/dev/null)" in
+# --- Work around a locale which cannot read non-ASCII filenames -----
+# Java takes its filename encoding from the C locale at start-up. If
+# that is ASCII, every non-ASCII path throws InvalidPathException
+# (#15314). Only that case is touched, only for the processes started
+# here, and it is reported. VASSAL_NO_LOCALE_FIX=1 turns this off.
+# This comes before the Java version check, which is itself a JVM launch.
+locale_handles_non_ascii() {  # optional arguments: VAR=value ...
+  # the locale must load as a whole, and must not be ASCII
+  [ -z "$(env "$@" locale 2>&1 >/dev/null)" ] || return 1
+  case "$(env "$@" locale charmap 2>/dev/null)" in
     ANSI_X3.4-1968|ANSI_X3.4-1986|US-ASCII|ASCII) return 1 ;;
   esac
   return 0
 }
 
-if [ -z "$VASSAL_NO_LOCALE_FIX" ] && ! locale_handles_non_ascii ; then
+if [ -z "$VASSAL_NO_LOCALE_FIX" ] && command -v locale >/dev/null 2>&1 &&
+    ! locale_handles_non_ascii ; then
+  locale_fix=
   for loc in C.UTF-8 C.utf8 en_US.UTF-8 en_US.utf8 ; do
-    if LC_ALL=$loc locale_handles_non_ascii ; then
+    # LC_CTYPE leaves language and formats alone, so prefer it. It is
+    # not enough when LC_ALL is set, or when the locale does not load.
+    if [ -z "$LC_ALL" ] && locale_handles_non_ascii LC_CTYPE=$loc ; then
+      export LC_CTYPE=$loc
+      locale_fix="LC_CTYPE=$loc"
+      break
+    elif locale_handles_non_ascii LC_ALL=$loc ; then
       export LC_ALL=$loc
+      locale_fix="LC_ALL=$loc"
       break
     fi
   done
+  if [ -n "$locale_fix" ] ; then
+    echo "$0: the locale cannot represent non-ASCII filenames; running VASSAL with $locale_fix. Set VASSAL_NO_LOCALE_FIX=1 to prevent this." >&2
+  else
+    echo "$0: the locale cannot represent non-ASCII filenames, and no UTF-8 locale is installed to use instead." >&2
+  fi
 fi
 
 # Get java from PATH if not set in environment
