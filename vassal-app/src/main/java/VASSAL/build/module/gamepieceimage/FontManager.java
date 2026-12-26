@@ -43,20 +43,14 @@ public class FontManager extends AbstractConfigurable {
    * The module's own FontManager, or a stand-in while there is none.
    *
    * <p>{@link #instance} is set by {@link #addTo}, so it is null until the
-   * FontManager component itself has been built. That is not only the window
-   * before the module is loaded: {@link GamePieceImageDefinitions#build} calls
-   * {@code super.build()} first, which builds every GamePieceImage in the
-   * buildFile, and building one draws it -- so a buildFile which declares no
-   * FontManager, or declares it after its images, reached here with nothing
-   * set and the module did not open at all. The fallback
-   * GamePieceImageDefinitions creates for exactly that case is appended after
-   * the images, so it arrives too late to help and is written back in the
-   * position which guarantees the same crash next time.</p>
+   * FontManager component itself has been built.
+   * {@link GamePieceImageDefinitions#build} builds a FontManager which the
+   * buildFile declares before anything that reads one, so the stand-in is
+   * reached only when the buildFile declares none -- in which case there are
+   * no styles for it to be missing.</p>
    *
    * <p>A FontManager with no styles of its own answers every query with
-   * {@link #DEFAULT_STYLE}, which is what a module that has not defined any
-   * would get in any case, and {@link Visualizer} rebuilds an image when it is
-   * displayed, so nothing stays drawn in the wrong font.</p>
+   * {@link #DEFAULT_STYLE}.</p>
    *
    * @return never null
    */

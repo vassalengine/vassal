@@ -45,15 +45,14 @@ public class ColorManager extends AbstractConfigurable {
    * The module's own ColorManager, or a stand-in while there is none.
    *
    * <p>{@link #instance} is set by {@link #addTo}, so it is null until the
-   * ColorManager component itself has been built -- and
-   * {@link GamePieceImageDefinitions#build} builds every GamePieceImage in the
-   * buildFile before it creates a fallback. Reading one is enough to come
-   * here, through {@code ColorSwatch.decode}, so a buildFile which declares no
-   * ColorManager, or declares it after its images, did not open at all.</p>
+   * ColorManager component itself has been built.
+   * {@link GamePieceImageDefinitions#build} builds a ColorManager which the
+   * buildFile declares before anything that reads one, so the stand-in is
+   * reached only when the buildFile declares none -- in which case there are
+   * no user colours for it to be missing.</p>
    *
    * <p>A ColorManager with no swatches of its own still answers for every
-   * standard colour, since those are held statically, and falls back to
-   * {@link #DEFAULT_COLOR} for anything else.</p>
+   * standard colour, since those are held statically.</p>
    *
    * @return never null
    */
