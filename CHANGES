@@ -1,5 +1,9 @@
 3.8.5 - ???
 
+* 15470: Upgraded asciidoctor-maven-plugin to 3.3.0
+* 15469: Upgraded maven-wrapper to 3.4.0
+* 15466: Upgraded maven-source-plugin to 3.5.0
+* 15464: Upgraded logback-classic to 1.6.10
 * 14562: Resolve PMD warnings
 * 14561: Cleanup Javadoc warnings
 * 15460: Upgraded jackson-core to 2.23.1

@@ -33,6 +33,9 @@
         { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
+        { "num": 15470, "desc": "Upgraded asciidoctor-maven-plugin to 3.3.0" },        { "num": 15469, "desc": "Upgraded maven-wrapper to 3.4.0" },
+        { "num": 15466, "desc": "Upgraded maven-source-plugin to 3.5.0" },
+        { "num": 15464, "desc": "Upgraded logback-classic to 1.6.1" },
         { "num": 14562, "desc": "Resolve PMD warnings" },
         { "num": 14561, "desc": "Cleanup Javadoc warnings" },
         { "num": 15460, "desc": "Upgraded jackson-core to 2.23.1" },
