@@ -83,6 +83,7 @@ public class Resources {
       Locale.JAPANESE,
       Locale.forLanguageTag("ko"),  // Korean  //$NON-NLS-1$
       Locale.forLanguageTag("pl"),  // Polish  //$NON-NLS-1$
+      Locale.forLanguageTag("ru"),  // Russian //$NON-NLS-1$
       Locale.forLanguageTag("es")   // Spanish //$NON-NLS-1$
     ));
 
