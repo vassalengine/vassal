@@ -19,6 +19,7 @@ import VASSAL.command.Command;
 import VASSAL.command.RemovePiece;
 import VASSAL.counters.BasicPiece;
 import VASSAL.counters.GamePiece;
+import VASSAL.counters.Properties;
 import VASSAL.counters.Stack;
 import VASSAL.preferences.Prefs;
 
@@ -55,6 +56,13 @@ public class LayeredStackRemoveTest {
     @Override
     public Object getProperty(Object key) {
       return LAYER_PROPERTY.equals(key) ? LAND : super.getProperty(key);
+    }
+  }
+
+  private static class HiddenPiece extends LayeredPiece {
+    @Override
+    public Object getProperty(Object key) {
+      return Properties.INVISIBLE_TO_ME.equals(key) ? Boolean.TRUE : super.getProperty(key);
     }
   }
 
@@ -236,5 +244,88 @@ public class LayeredStackRemoveTest {
     assertTrue(broken.isEmpty(), "piece was put in a Stack with no map");
     assertSame(map, moving.getMap());
     assertTrue(origin.isEmpty());
+  }
+
+  /** Moves each piece to the point, merging them into one Stack, as dragging a Stack does */
+  private Command moveAll(Point to, GamePiece... moving) {
+    Command c = null;
+    for (final GamePiece p : moving) {
+      final Command m = map.placeOrMerge(p, to);
+      c = c == null ? m : c.append(m);
+    }
+    return c;
+  }
+
+  /** Every non-empty Stack in the map's list would be saved with this map, so reloads in place */
+  private void assertSavedOnMap() {
+    for (final GamePiece p : map.getAllPieces()) {
+      if (p instanceof Stack && !((Stack) p).isEmpty()) {
+        final String state = p.getState();
+        assertFalse(state.startsWith("null;"), "Stack " + p.getId() + " would be saved with no map: " + state); // NON-NLS
+      }
+    }
+  }
+
+  @Test
+  public void stepBackThroughReplayedMoveAndStepAgain() {
+    // A replaying player undoes a replayed move to an empty point, then steps forward over it again
+    final Point origin = new Point(100, 200);
+    final LayeredPiece a = newPiece("a", origin); // NON-NLS
+    final LayeredPiece b = newPiece("b", origin); // NON-NLS
+    newStack("origin", origin, a, b); // NON-NLS
+
+    final Command replayed = moveAll(new Point(200, 200), a, b);
+    replayed.getUndoCommand().execute();
+    replayed.execute();
+
+    assertSame(map, a.getMap());
+    assertSame(map, b.getMap());
+    assertNoMaplessPiecesOnMap();
+    assertSavedOnMap();
+  }
+
+  @Test
+  public void moveUndoMoveOnUndoKeepsStackForSave() {
+    // Move a Stack, Undo, move it to the same point and on, Undo, then save
+    final Point origin = new Point(100, 200);
+    final Point first = new Point(200, 200);
+    final LayeredPiece a = newPiece("a", origin); // NON-NLS
+    final LayeredPiece b = newPiece("b", origin); // NON-NLS
+    newStack("origin", origin, a, b); // NON-NLS
+
+    moveAll(first, a, b).getUndoCommand().execute();
+    moveAll(first, a, b);
+    moveAll(new Point(300, 200), a, b).getUndoCommand().execute();
+
+    assertEquals(first, a.getPosition());
+    assertSame(map, a.getMap());
+    assertSame(map, b.getMap());
+    assertNoMaplessPiecesOnMap();
+    assertSavedOnMap();
+  }
+
+  @Test
+  public void moveUndoMoveOnUndoWithHiddenPieces() {
+    // The same, with pieces this player can't see, whose Stack finds its layer another way
+    final Point origin = new Point(100, 200);
+    final Point first = new Point(200, 200);
+    final HiddenPiece a = new HiddenPiece();
+    a.setId("a"); // NON-NLS
+    a.setPosition(origin);
+    pieces.put("a", a); // NON-NLS
+    final HiddenPiece b = new HiddenPiece();
+    b.setId("b"); // NON-NLS
+    b.setPosition(origin);
+    pieces.put("b", b); // NON-NLS
+    newStack("origin", origin, a, b); // NON-NLS
+
+    moveAll(first, a, b).getUndoCommand().execute();
+    moveAll(first, a, b);
+    moveAll(new Point(300, 200), a, b).getUndoCommand().execute();
+
+    assertSame(map, a.getMap());
+    assertSame(map, b.getMap());
+    assertNoMaplessPiecesOnMap();
+    assertSavedOnMap();
   }
 }
