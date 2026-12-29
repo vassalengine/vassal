@@ -28,11 +28,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 
+import VASSAL.configure.StringConfigurer;
 import VASSAL.tools.ReadErrorDialog;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -104,6 +106,50 @@ public class PrefsSaveTest {
       assertDoesNotThrow(p::save, "the first save of a new preferences file must work");
     }
     assertFalse(Files.exists(f.toPath().resolveSibling(f.getName() + ".corrupted"))); //NON-NLS
+  }
+
+  /**
+   * The file must be replaced, never rewritten in place: a second name for the old file must
+   * still see the old contents after a save.
+   */
+  @Test
+  public void theFileIsReplacedNotRewritten() throws IOException {
+    final String before = "modulesDir=/games\n"; //NON-NLS
+    final File f = write(before);
+    final Path old = Files.createLink(dir.resolve("old"), f.toPath()); //NON-NLS
+
+    try (MockedStatic<ReadErrorDialog> dialog = mockStatic(ReadErrorDialog.class)) {
+      final Prefs p = new Prefs(mock(PrefsEditor.class), f);
+      p.addOption(null, new StringConfigurer("added", null, "yes")); //NON-NLS
+      p.save();
+    }
+
+    assertEquals(before, Files.readString(old, StandardCharsets.ISO_8859_1),
+      "the old contents must survive until the new file takes their place");
+
+    final Properties after = new Properties();
+    try (var in = Files.newInputStream(f.toPath())) {
+      after.load(in);
+    }
+    assertEquals("/games", after.getProperty("modulesDir")); //NON-NLS
+    assertEquals("yes", after.getProperty("added")); //NON-NLS
+    assertFalse(Files.exists(dir.resolve("V_Global.tmp"))); //NON-NLS
+  }
+
+  /** If the new file cannot be written, the old one must be left alone. */
+  @Test
+  public void aFailedWriteKeepsTheOldFile() throws IOException {
+    final String before = "modulesDir=/games\n"; //NON-NLS
+    final File f = write(before);
+    // a non-empty directory where the temporary file goes, so it cannot be written
+    Files.createDirectories(dir.resolve("V_Global.tmp").resolve("x")); //NON-NLS
+
+    try (MockedStatic<ReadErrorDialog> dialog = mockStatic(ReadErrorDialog.class)) {
+      final Prefs p = new Prefs(mock(PrefsEditor.class), f);
+      assertThrows(IOException.class, p::save);
+    }
+
+    assertEquals(before, Files.readString(f.toPath(), StandardCharsets.ISO_8859_1));
   }
 
   private File write(String content) throws IOException {
