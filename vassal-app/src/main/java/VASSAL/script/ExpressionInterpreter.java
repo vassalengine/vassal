@@ -47,8 +47,10 @@ import VASSAL.tools.WarningDialog;
 import VASSAL.tools.swing.DialogCloser;
 
 import bsh.BeanShellExpressionValidator;
+import bsh.BshClassManager;
 import bsh.EvalError;
 import bsh.NameSpace;
+import bsh.classpath.ClassManagerImpl;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -201,7 +203,65 @@ public class ExpressionInterpreter extends AbstractInterpreter implements Loopab
    * methods available to expressions.
    */
   protected void initialiseStatic() {
-    topLevelNameSpace = new NameSpace(null, getClassManager(), "topLevel"); // NON-NLS
+    final List<String> reject = List.of(
+      "java.io",
+      "java.lang.ClassLoader",
+      "java.lang.ProcessBuilder",
+      "java.lang.System",
+      "java.lang.Runtime",
+      "java.lang.invoke",
+      "java.lang.reflect",
+      "java.net",
+      "java.nio",
+      "jdk.internal.misc.Unsafe",
+      "sun.misc.Unsafe"
+    );
+
+    final List<String> accept = List.of(
+      "java.io.URLEncoder",
+      "java.net.URLEncoder"
+    );
+
+    final BshClassManager restrictingManager = new ClassManagerImpl() {
+      @Override
+      public Class<?> classForName(String name) {
+        for (final String prefix: accept) {
+          if (name.startsWith(prefix)) {
+            return super.classForName(name);
+          }
+        }
+
+        for (final String prefix: reject) {
+          if (name.startsWith(prefix)) {
+            logger.warn("Blocked loading of class " + name);
+            return null;
+          }
+        }
+
+        return super.classForName(name);
+      }
+
+      @Override
+      public Class<?> plainClassForName(String name) throws ClassNotFoundException {
+        for (final String prefix: accept) {
+          if (name.startsWith(prefix)) {
+            return super.plainClassForName(name);
+          }
+        }
+
+        for (final String prefix: reject) {
+          if (name.startsWith(prefix)) {
+            logger.warn("Blocked loading of class " + name);
+            throw new ClassNotFoundException("Access to class '" + name + "' is prohibited");
+          }
+        }
+
+        return super.plainClassForName(name);
+      }
+    };
+
+    topLevelNameSpace = new NameSpace(null, restrictingManager, "topLevel");
+
     setNameSpace(topLevelNameSpace);
     getNameSpace().importClass("VASSAL.build.module.properties.PropertySource");
     getNameSpace().importClass("VASSAL.script.ExpressionInterpreter");
