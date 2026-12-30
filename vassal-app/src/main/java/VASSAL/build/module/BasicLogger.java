@@ -281,6 +281,7 @@ public class BasicLogger implements Logger, Buildable, GameComponent, CommandEnc
       nextInput = 0;
       nextUndo = -1;
       dontUndoPast = 0;
+      undoAction.setEnabled(false); // Joining a game online logs an undoable command before we get here
       beginningState = null; // Will create one when we actually start a log
     }
     else {
@@ -608,6 +609,7 @@ public class BasicLogger implements Logger, Buildable, GameComponent, CommandEnc
     }
 
     undoAction.setEnabled(nextUndo >= dontUndoPast);
+    stepAction.setEnabled(isReplaying());
     final Command undo = new UndoCommand(true).append(lastOutput.getUndoCommand()).append(new UndoCommand(false));
     undo.execute();
     GameModule.getGameModule().getServer().sendToOthers(undo);
