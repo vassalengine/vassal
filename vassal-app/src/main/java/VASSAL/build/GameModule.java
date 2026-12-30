@@ -113,6 +113,7 @@ import VASSAL.tools.KeyStrokeListener;
 import VASSAL.tools.KeyStrokeSource;
 import VASSAL.tools.NamedKeyStroke;
 import VASSAL.tools.QuickColors;
+import VASSAL.tools.ErrorDialog;
 import VASSAL.tools.ReadErrorDialog;
 import VASSAL.tools.ReflectionUtils;
 import VASSAL.tools.ResourcePathFinder;
@@ -165,6 +166,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Random;
 
@@ -1545,11 +1547,62 @@ public class GameModule extends AbstractConfigurable
    * @return a {@link Command} object for this command, ready to be executed.
    */
   private Command decodeSubCommand(String subCommand) {
+    return decodeSubCommand(commandEncoders, subCommand);
+  }
+
+  /**
+   * Offers a single subcommand to each encoder in turn until one of them
+   * recognizes it.
+   *
+   * <p>An encoder reads its fields with {@link SequenceEncoder.Decoder#nextToken},
+   * which throws NoSuchElementException when there are none left. A command
+   * with fewer fields than its own format has is bad data, not a bug: it was
+   * written wrongly or cut short, by whatever wrote the saved game, the log
+   * or the message it came in. It is reported as such and skipped, so that
+   * the commands around it are still read. It used to stop a saved game
+   * loading at all. See vassalengine/vassal#14958.</p>
+   *
+   * @param encoders the encoders to try, in order
+   * @param subCommand a single command, to be deserialized
+   * @return the Command, a NullCommand if it was incomplete, or null if no
+   *   encoder recognized it
+   */
+  static Command decodeSubCommand(CommandEncoder[] encoders, String subCommand) {
     Command c = null;
-    for (int i = 0; i < commandEncoders.length && c == null; ++i) {
-      c = commandEncoders[i].decode(subCommand);
+    for (int i = 0; i < encoders.length && c == null; ++i) {
+      try {
+        c = encoders[i].decode(subCommand);
+      }
+      catch (NoSuchElementException e) {
+        log.warn("Incomplete command", e); //NON-NLS
+        ErrorDialog.dataWarning(new BadDataReport(
+          Resources.getString("Error.incomplete_command"), //NON-NLS
+          describeCommand(subCommand),
+          e
+        ));
+        return new NullCommand();
+      }
     }
     return c;
+  }
+
+  /**
+   * Says which kind of command a String is without repeating what is in it.
+   * A command can carry anything --- a player's password among other things,
+   * in a PlayerRoster entry --- and this description goes to the chat window
+   * and the error log.
+   *
+   * @param command the encoded command
+   * @return its leading letters or symbol, and its length
+   */
+  static String describeCommand(String command) {
+    int i = 0;
+    while (i < command.length() && i < 16 && Character.isLetter(command.charAt(i))) {
+      ++i;
+    }
+
+    final String kind = i > 0 ? command.substring(0, i) : command.substring(0, Math.min(1, command.length()));
+    return kind + " (" + command.length() + ")"; //NON-NLS
   }
 
   /**
