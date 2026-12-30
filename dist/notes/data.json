@@ -33,8 +33,10 @@
         { "num": 15407, "desc": "Added script for building the projects cache" }
       ],
       "other": [
+        { "num": 15478, "desc": "Upgraded license-maven-plugin to 2.11.0" },
         { "num": 15475, "desc": "Upgraded maven-enforcer-plugin to 3.8.0" },
-        { "num": 15470, "desc": "Upgraded asciidoctor-maven-plugin to 3.3.0" },        { "num": 15469, "desc": "Upgraded maven-wrapper to 3.4.0" },
+        { "num": 15470, "desc": "Upgraded asciidoctor-maven-plugin to 3.3.0" },
+        { "num": 15469, "desc": "Upgraded maven-wrapper to 3.4.0" },
         { "num": 15466, "desc": "Upgraded maven-source-plugin to 3.5.0" },
         { "num": 15464, "desc": "Upgraded logback-classic to 1.6.1" },
         { "num": 14562, "desc": "Resolve PMD warnings" },
@@ -47,7 +49,6 @@
         { "num": 15452, "desc": "Upgraded apache-maven to 3.10" },
         { "num": 15451, "desc": "Upgraded maven-artifact to 3.10.3" },
         { "num": 15450, "desc": "Upgraded httpclient5 to 5.6.6" },
-        { "num": 15448, "desc": "Upgraded license-maven-plugin to 2.10.1" },
         { "num": 15441, "desc": "Upgraded asciidoctorj-pdf to 2.3.28" },
         { "num": 15440, "desc": "Upgraded exec-maven-plugin to 3.8.0" },
         { "num": 15439, "desc": "Upgraded checkstyle to 14.5.0" },
