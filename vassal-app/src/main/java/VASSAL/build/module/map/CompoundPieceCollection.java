@@ -170,7 +170,20 @@ public abstract class CompoundPieceCollection implements PieceCollection {
    */
   @Override
   public void remove(GamePiece p) {
-    getCollectionForPiece(p).remove(p);
+    final PieceCollection c = getCollectionForPiece(p);
+    if (c.indexOf(p) >= 0) {
+      c.remove(p);
+      return;
+    }
+
+    // The layer worked out now can differ from the one the piece was added to, e.g. for a Stack
+    // emptied since, so look in every layer rather than leave the piece behind
+    for (final SimplePieceCollection layer : layers) {
+      if (layer.indexOf(p) >= 0) {
+        layer.remove(p);
+        return;
+      }
+    }
   }
 
   /**

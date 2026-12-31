@@ -40,7 +40,7 @@ import org.mockito.Mockito;
  */
 public class StackMergeUndoTest {
 
-  private static class TestMap extends Map {
+  protected static class TestMap extends Map {
     void register() {
       idMgr.add(this);
     }
@@ -52,8 +52,8 @@ public class StackMergeUndoTest {
 
   private MockedStatic<GameModule> staticGm;
   private MockedStatic<GlobalOptions> staticGo;
-  private TestMap map;
-  private final java.util.Map<String, GamePiece> pieces = new HashMap<>();
+  protected TestMap map;
+  protected final java.util.Map<String, GamePiece> pieces = new HashMap<>();
   private int nextId = 0;
 
   @BeforeEach
@@ -101,8 +101,15 @@ public class StackMergeUndoTest {
     staticGo.close();
   }
 
+  /**
+   * @return a new piece for the test map; overridden to put pieces in a Game Piece Layer
+   */
+  protected BasicPiece createPiece() {
+    return new BasicPiece();
+  }
+
   private BasicPiece newPiece(String id, Point pos) {
-    final BasicPiece p = new BasicPiece();
+    final BasicPiece p = createPiece();
     p.setId(id);
     p.setPosition(pos);
     pieces.put(id, p);

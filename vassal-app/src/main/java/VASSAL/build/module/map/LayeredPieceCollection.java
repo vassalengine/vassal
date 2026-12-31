@@ -295,10 +295,16 @@ public class LayeredPieceCollection extends AbstractConfigurable implements Comp
       final GamePiece top = s.topPiece(); //NOTE: top VISIBLE piece. Can return null for a non-empty stack!
       if (top == null) {
         final int layer = s.getLayer();
-        if ((layer != LAYER_NOT_SET) && s.getPieceCount() > 0) {
-          final GamePiece secretTop = s.getPieceAt(0);
-          if (secretTop != null) {
-            return visitDefault(secretTop);
+        if (layer != LAYER_NOT_SET) {
+          if (s.getPieceCount() > 0) {
+            final GamePiece secretTop = s.getPieceAt(0);
+            if (secretTop != null) {
+              return visitDefault(secretTop);
+            }
+          }
+          else if (layer <= layerOrder.length) {
+            // An emptied Stack stays in the layer it was bound to, so it is found there again
+            return layer;
           }
         }
         return layerOrder.length;
