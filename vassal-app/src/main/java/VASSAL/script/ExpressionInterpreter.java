@@ -205,6 +205,7 @@ public class ExpressionInterpreter extends AbstractInterpreter implements Loopab
   protected void initialiseStatic() {
     final List<String> reject = List.of(
       "java.io",
+      "java.lang.Class",
       "java.lang.ClassLoader",
       "java.lang.ProcessBuilder",
       "java.lang.System",
