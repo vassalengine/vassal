@@ -226,10 +226,6 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
   public static final Font POPUP_MENU_FONT = new Font(Font.DIALOG, Font.PLAIN, 11);
   protected static final List<AdditionalComponent> additionalComponents = new ArrayList<>();
 
-  // Internal names of module classes; used where system literals are required rather than translate codes (shown in comment)
-  private static final String CLASS_MODULE = "Module";        // Editor.GameModule.component_type
-  private static final String CLASS_HELP_MENU = "Help Menu";  // Editor.Documentation.component_type
-
   /**
    * Creates new ConfigureTree
    */
@@ -2864,7 +2860,7 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
 
       //  Special processing to include select items in full search despite not being a SearchTarget
       // Is module descriptor ?
-      if (getConfigureName(c.getClass()).equals(CLASS_MODULE)) {
+      if (c instanceof GameModule) {
         // [Module] - Name, Description & Additional infos fields within the Module component
         if (searchParameters.isMatchFull() || searchParameters.isMatchMenus()) {
           // check UI content
@@ -2896,7 +2892,7 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
         final DefaultMutableTreeNode pNode = (DefaultMutableTreeNode) node.getParent();
         final Configurable p = (Configurable) pNode.getUserObject();
 
-        if (getConfigureName(p.getClass()).equals(CLASS_HELP_MENU)) {
+        if (p instanceof VASSAL.build.module.Documentation) {
           // [Help Menu]
           // Menu is also the Name, so only catch here if not already caught as Name
 
@@ -3088,7 +3084,7 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
       final boolean showName = (searchParameters.isMatchNames() || !searchParameters.isMatchAdvanced());  // name is default (i.e. unless filtered out)
 
 
-      if (getConfigureName(c.getClass()).equals(CLASS_MODULE)) {
+      if (c instanceof GameModule) {
         // [Module] - Name, Description & Additional info fields within the Module component
         if (searchParameters.isMatchFull() || searchParameters.isMatchMenus()) {
           // display matched UI content
@@ -3110,7 +3106,7 @@ public class ConfigureTree extends JTree implements PropertyChangeListener, Mous
         final DefaultMutableTreeNode pNode = (DefaultMutableTreeNode) node.getParent();
         final Configurable p = (Configurable) pNode.getUserObject();
 
-        if (getConfigureName(p.getClass()).equals(CLASS_HELP_MENU)) {
+        if (p instanceof VASSAL.build.module.Documentation) {
           // Help - special processing to include in full search despite not being a SearchTarget
           // Menu is also the Name, so only display here if not already reported as Name
 
